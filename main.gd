@@ -653,6 +653,23 @@ var day := 1
 var weather := "clear"
 var storm_timer := 0.0
 var next_storm_in := 95.0
+var weather_intensity := 0.0
+var wind_speed := 0.0
+var wind_direction := 0.0
+var humidity := 0.55
+var weather_transition_duration := 12.0
+var weather_transition_amount := 1.0
+var day_length_seconds := DAY_LENGTH  # configurable shared-world 24h cycle duration
+const WEATHER_TYPES := ["clear", "cloudy", "light_snow", "snow", "storm", "local_fog", "wind"]
+const WEATHER_CONFIG := {
+    "clear": {"intensity": 0.0, "wind": 0.15, "humidity": 0.45, "duration": 90.0, "particle": 0.0},
+    "cloudy": {"intensity": 0.25, "wind": 0.35, "humidity": 0.55, "duration": 60.0, "particle": 0.0},
+    "light_snow": {"intensity": 0.35, "wind": 0.35, "humidity": 0.70, "duration": 55.0, "particle": 0.35},
+    "snow": {"intensity": 0.65, "wind": 0.55, "humidity": 0.78, "duration": 55.0, "particle": 0.65},
+    "storm": {"intensity": 1.0, "wind": 1.0, "humidity": 0.90, "duration": 28.0, "particle": 1.0},
+    "local_fog": {"intensity": 0.35, "wind": 0.12, "humidity": 0.92, "duration": 50.0, "particle": 0.08},
+    "wind": {"intensity": 0.40, "wind": 0.95, "humidity": 0.50, "duration": 50.0, "particle": 0.25},
+}
 var elapsed := 0.0
 var dog_mode := "follow"
 var dog_target := Vector3.ZERO
@@ -3973,6 +3990,11 @@ func _reset_run() -> void:
     weather = "clear"
     storm_timer = 0.0
     next_storm_in = 95.0
+    weather_intensity = 0.0
+    wind_speed = 0.15
+    wind_direction = 0.0
+    humidity = 0.45
+    weather_transition_amount = 1.0
     elapsed = 0.0
     dog_mode = "follow"
     dog_cooldown = 0.0
@@ -7812,6 +7834,12 @@ const TRANSLATIONS := {
     "hud_off": {"id": "MATI", "en": "OFF"},
     "weather_clear": {"id": "CERAH", "en": "CLEAR"},
     "weather_storm": {"id": "BADAI", "en": "STORM"},
+    "weather_cloudy": {"id": "BERAWAN", "en": "CLOUDY"},
+    "weather_light_snow": {"id": "SALJU RINGAN", "en": "LIGHT SNOW"},
+    "weather_snow": {"id": "SALJU", "en": "SNOW"},
+    "weather_local_fog": {"id": "KABUT LOKAL", "en": "LOCAL FOG"},
+    "weather_wind": {"id": "ANGIN KENCANG", "en": "WINDY"},
+    "weather_change": {"id": "Cuaca berubah: %s", "en": "Weather changes: %s"},
     "st_cold": {"id": "DINGIN MENUSUK TULANG", "en": "BONE-CHILLING COLD"},
     "st_hungry": {"id": "LAPAR", "en": "HUNGRY"},
     "st_injured": {"id": "TERLUKA", "en": "INJURED"},
@@ -8063,6 +8091,7 @@ const NOTICE_RULES := [
     ["^Setting updated: (.+)$", "Pengaturan diperbarui: {1}"],
     ["^Language: (.+)$", "Bahasa: {1}"],
     ["^Locked: (.+)$", "Terkunci: {1}"],
+    ["^Weather changes: (.+)$", "Cuaca berubah: {1}"],
 ]
 
 func _compass_letter(key: String) -> String:
@@ -8806,7 +8835,7 @@ func _mp_on_peer_connected(id: int) -> void:
         notify("Player joined (id %d)." % id)
         _mp_send_roster()
         _rpc_chest_state.rpc_id(id, _mp_chest_serialize())
-        _rpc_weather.rpc_id(id, time_hours, weather, day)
+        _rpc_weather.rpc_id(id, time_hours, weather, day, weather_intensity, wind_speed, wind_direction, humidity, next_storm_in, storm_timer, day_length_seconds)
 
 func _mp_on_peer_disconnected(id: int) -> void:
     print("MP_PEER_DISCONNECTED id=", id)
@@ -8895,17 +8924,32 @@ func _rpc_roster(entries: Array) -> void:
         refresh_panel()
 
 @rpc("any_peer", "unreliable")
-func _rpc_weather(t: float, w: String, d: int) -> void:
+func _rpc_weather(t: float, w: String, d: int, intensity: float = -1.0, wind: float = -1.0, wind_dir: float = -1.0, humid: float = -1.0, next_change: float = -1.0, current_storm_timer: float = -1.0, day_len: float = -1.0) -> void:
     time_hours = t
-    weather = w
+    weather = w if w in WEATHER_TYPES else "clear"
     day = d
+    if intensity >= 0.0:
+        weather_intensity = intensity
+    if wind >= 0.0:
+        wind_speed = wind
+    if wind_dir >= 0.0:
+        wind_direction = wind_dir
+        wind_angle = wind_dir
+    if humid >= 0.0:
+        humidity = humid
+    if next_change >= 0.0:
+        next_storm_in = next_change
+    if current_storm_timer >= 0.0:
+        storm_timer = current_storm_timer
+    if day_len > 0.0:
+        day_length_seconds = day_len
 
 @rpc("any_peer", "reliable")
 func _rpc_request_state() -> void:
     var sender := multiplayer.get_remote_sender_id()
     if mp_mode == "host":
         _rpc_chest_state.rpc_id(sender, _mp_chest_serialize())
-        _rpc_weather.rpc_id(sender, time_hours, weather, day)
+        _rpc_weather.rpc_id(sender, time_hours, weather, day, weather_intensity, wind_speed, wind_direction, humidity, next_storm_in, storm_timer, day_length_seconds)
         _mp_send_roster()
 
 @rpc("any_peer", "reliable")
@@ -9068,7 +9112,7 @@ func _update_multiplayer(delta: float) -> void:
         var anim := player_anim_state if player_anim_state != "" else "Idle"
         _rpc_snapshot.rpc(player.position, player_facing, anim, 0.0 if mp_down else health, mp_down)
         if mp_mode == "host":
-            _rpc_weather.rpc(time_hours, weather, day)
+            _rpc_weather.rpc(time_hours, weather, day, weather_intensity, wind_speed, wind_direction, humidity, next_storm_in, storm_timer, day_length_seconds)
             _mp_send_roster()
     net_ping_ms = 0
     if is_instance_valid(remote_avatar) and not mp_down and remote_down:
@@ -9084,31 +9128,87 @@ func _update_multiplayer(delta: float) -> void:
         else:
             mp_revive_progress = 0.0
 
+func _weather_config(w: String) -> Dictionary:
+    var key := w if WEATHER_CONFIG.has(w) else "clear"
+    return (WEATHER_CONFIG[key] as Dictionary).duplicate()
+
+func _weather_target_intensity(w: String) -> float:
+    return float(_weather_config(w).get("intensity", 0.0))
+
+func _weather_condition_duration(w: String) -> float:
+    var base := float(_weather_config(w).get("duration", 60.0))
+    return rng.randf_range(base * 0.75, base * 1.25)
+
+func _pick_next_weather() -> String:
+    var biome := "snowy_forest"
+    if player != null:
+        biome = _biome_at(player.position.x, player.position.z)
+    var current := weather
+    # Conditional probabilities per biome; shared-server output remains one world weather state.
+    var weights := {"clear": 3.0, "cloudy": 2.0, "light_snow": 2.0, "snow": 1.5, "storm": 0.6, "local_fog": 0.8, "wind": 0.8}
+    match biome:
+        "mountain": weights = {"clear": 2.0, "cloudy": 2.2, "light_snow": 2.4, "snow": 2.2, "storm": 1.2, "local_fog": 0.8, "wind": 1.5}
+        "frozen_lake": weights = {"clear": 2.4, "cloudy": 2.0, "light_snow": 2.2, "snow": 1.4, "storm": 0.8, "local_fog": 1.6, "wind": 0.8}
+        "windy_plains": weights = {"clear": 2.2, "cloudy": 1.4, "light_snow": 1.0, "snow": 0.6, "storm": 0.5, "local_fog": 0.4, "wind": 2.4}
+        "valley": weights = {"clear": 2.2, "cloudy": 1.8, "light_snow": 1.4, "snow": 0.8, "storm": 0.5, "local_fog": 1.8, "wind": 0.5}
+        "open_snow": weights = {"clear": 2.8, "cloudy": 1.8, "light_snow": 1.5, "snow": 1.0, "storm": 0.5, "local_fog": 0.7, "wind": 1.0}
+    if current != "" and weights.has(current):
+        weights[current] = float(weights[current]) * 0.15  # avoid immediate repetition; transitions remain configurable
+    var total := 0.0
+    for key_v in WEATHER_TYPES:
+        total += float(weights.get(str(key_v), 1.0))
+    var roll := rng.randf_range(0.0, total)
+    for key_v in WEATHER_TYPES:
+        var key := str(key_v)
+        roll -= float(weights.get(key, 1.0))
+        if roll <= 0.0:
+            return key
+    return "clear"
+
+func _weather_display_name(w: String) -> String:
+    var keys := {"clear": "weather_clear", "cloudy": "weather_cloudy", "light_snow": "weather_light_snow", "snow": "weather_snow", "storm": "weather_storm", "local_fog": "weather_local_fog", "wind": "weather_wind"}
+    if keys.has(w):
+        return _tr(str(keys[w]))
+    return w.capitalize()
+
 func _update_time_and_weather(delta: float) -> void:
-    time_hours += delta * 24.0 / DAY_LENGTH
-    if time_hours >= 24.0:
-        time_hours -= 24.0
-        day += 1
-        notify("Day %d survived." % day)
-        _roll_bounty()
-        _roll_merchant_stock()
-        if day >= 3:
-            _unlock_achievement("survived_3_days", "Three Days")
-    next_storm_in -= delta
-    if weather == "clear" and next_storm_in <= 0.0:
-        weather = "storm"
-        storm_timer = rng.randf_range(22.0, 34.0)
-        notify("Snowstorm incoming. Fast travel disabled.")
-    elif weather == "storm":
-        storm_timer -= delta
-        if storm_timer <= 0.0:
-            weather = "clear"
-            storms_survived += 1
-            _unlock_achievement("first_storm", "Storm Survivor")
-            _codex_add("storm", "Snowstorm")
-            next_storm_in = rng.randf_range(85.0, 140.0)
-            notify("Storm passed. Travel restored if safe.")
-            _check_quests()
+    var server_driven := mp_mode == "client"
+    if not server_driven:
+        var weather_cfg := _weather_config(weather)
+        var transition_k := clampf(delta / maxf(0.1, weather_transition_duration), 0.0, 1.0)
+        weather_intensity = lerpf(weather_intensity, float(weather_cfg.get("intensity", 0.0)), transition_k)
+        humidity = lerpf(humidity, float(weather_cfg.get("humidity", humidity)), transition_k)
+        var target_wind := float(weather_cfg.get("wind", 0.2)) * 5.0
+        wind_speed = lerpf(wind_speed, target_wind, transition_k)
+        wind_direction = wind_angle
+        time_hours += delta * 24.0 / maxf(1.0, day_length_seconds)
+        if time_hours >= 24.0:
+            time_hours -= 24.0
+            day += 1
+            notify("Day %d survived." % day)
+            _roll_bounty()
+            _roll_merchant_stock()
+            if day >= 3:
+                _unlock_achievement("survived_3_days", "Three Days")
+        var previous_weather := weather
+        next_storm_in -= delta
+        storm_timer = next_storm_in
+        if next_storm_in <= 0.0:
+            weather = _pick_next_weather()
+            var condition_duration := _weather_condition_duration(weather)
+            storm_timer = condition_duration
+            next_storm_in = condition_duration
+            if previous_weather == "storm" and weather != "storm":
+                storms_survived += 1
+                _unlock_achievement("first_storm", "Storm Survivor")
+                _codex_add("storm", "Snowstorm")
+                _check_quests()
+            if weather == "storm":
+                notify("Snowstorm incoming. Fast travel disabled.")
+            elif previous_weather == "storm":
+                notify("Storm passed. Travel restored if safe.")
+            else:
+                notify("Weather changes: " + _weather_display_name(weather))
     if time_hours >= 16.0 and time_hours < 19.0:
         snow_dusk_factor = lerpf(0.7, 1.25, (time_hours - 16.0) / 3.0)
     elif time_hours >= 19.0 or time_hours < 5.0:
@@ -9364,9 +9464,12 @@ func _process(delta: float) -> void:
             lightning_light.light_energy = 3.5
         lightning_light.light_energy = lerpf(lightning_light.light_energy, 0.0, minf(1.0, delta * 7.0))
     if snow_process != null:
-        snow_process.direction = Vector3(sin(wind_angle) * (1.3 if weather == "storm" else 0.6), -1.0, cos(wind_angle) * 0.45)
+        var wind_scale := clampf(wind_speed / 5.0, 0.1, 1.3)
+        snow_process.direction = Vector3(sin(wind_angle) * wind_scale, -1.0, cos(wind_angle) * wind_scale * 0.45)
     if snow_particles != null:
-        snow_particles.amount_ratio = (1.0 if weather == "storm" else 0.6) * (0.55 if quality == "low" else 1.0) * snow_dusk_factor
+        var weather_particle := float(_weather_config(weather).get("particle", 0.0))
+        var profile_particle := 0.55 if quality == "low" else (1.0 if quality == "medium" else 1.15)
+        snow_particles.amount_ratio = clampf(weather_particle * profile_particle * snow_dusk_factor * (0.85 + weather_intensity * 0.25), 0.0, 1.0)
     perf_elapsed += delta
     perf_total += float(Engine.get_frames_per_second())
     perf_frames += 1
@@ -9490,9 +9593,7 @@ func _process(delta: float) -> void:
         player_arm_right.rotation.x = lerpf(player_arm_right.rotation.x, 0.0, minf(1.0, delta * 5.0))
 
 func _weather_name() -> String:
-    if weather == "storm":
-        return _tr("weather_storm")
-    return _tr("weather_clear")
+    return _weather_display_name(weather)
 
 func _format_time() -> String:
     var hour := int(time_hours)
@@ -9933,6 +10034,16 @@ func save_game(silent := false) -> bool:
     cfg.set_value("run", "time_hours", time_hours)
     cfg.set_value("run", "day", day)
     cfg.set_value("run", "weather", weather)
+    cfg.set_value("run", "storm_timer", storm_timer)
+    cfg.set_value("run", "next_storm_in", next_storm_in)
+    cfg.set_value("run", "weather_intensity", weather_intensity)
+    cfg.set_value("run", "wind_speed", wind_speed)
+    cfg.set_value("run", "wind_direction", wind_direction)
+    cfg.set_value("run", "humidity", humidity)
+    cfg.set_value("run", "day_length_seconds", day_length_seconds)
+    cfg.set_value("run", "world_seed", WORLD_SEED)
+    cfg.set_value("run", "generator_version", WORLD_GENERATOR_VERSION)
+    cfg.set_value("format", "version", 1)
     cfg.set_value("run", "quality", quality)
     cfg.set_value("run", "player_pos", player.position)
     cfg.set_value("run", "player_facing", player_facing)
@@ -10021,6 +10132,16 @@ func load_game() -> bool:
     time_hours = float(cfg.get_value("run", "time_hours", 8.0))
     day = int(cfg.get_value("run", "day", 1))
     weather = str(cfg.get_value("run", "weather", "clear"))
+    if weather not in WEATHER_TYPES:
+        weather = "clear"
+    storm_timer = float(cfg.get_value("run", "storm_timer", 0.0))
+    next_storm_in = float(cfg.get_value("run", "next_storm_in", storm_timer if storm_timer > 0.0 else 95.0))
+    weather_intensity = float(cfg.get_value("run", "weather_intensity", _weather_target_intensity(weather)))
+    wind_speed = float(cfg.get_value("run", "wind_speed", 0.15))
+    wind_direction = float(cfg.get_value("run", "wind_direction", 0.0))
+    humidity = float(cfg.get_value("run", "humidity", 0.55))
+    day_length_seconds = float(cfg.get_value("run", "day_length_seconds", DAY_LENGTH))
+    # v5.3/v5.4 saves without these fields keep defaults; no save wipe or forced migration failure.
     _set_quality(str(cfg.get_value("run", "quality", "medium")))
     var saved_pos: Vector3 = cfg.get_value("run", "player_pos", player.position)
     player.position = Vector3(saved_pos.x, ground_y(saved_pos.x, saved_pos.z), saved_pos.z)
