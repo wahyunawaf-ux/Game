@@ -3612,6 +3612,15 @@ func _reset_run() -> void:
             sb_old.queue_free()
     snowballs.clear()
     producers.clear()
+    for ping_old_v in ping_markers.duplicate():
+        var ping_old_node: Node = (ping_old_v as Dictionary).get("node")
+        if is_instance_valid(ping_old_node):
+            ping_old_node.queue_free()
+    ping_markers.clear()
+    waypoint_on = false
+    waypoint_pos = Vector3.ZERO
+    if waypoint_beacon != null and is_instance_valid(waypoint_beacon):
+        waypoint_beacon.visible = false
     _init_inventory()
     health = 100.0
     hunger = 82.0
@@ -8939,6 +8948,25 @@ func _read_keyboard() -> void:
         camera_pitch = clampf(camera_pitch - 0.015, -0.12, 0.80)
     if Input.is_key_pressed(KEY_DOWN):
         camera_pitch = clampf(camera_pitch + 0.015, -0.12, 0.80)
+
+func _notification(what: int) -> void:
+    match what:
+        NOTIFICATION_APPLICATION_PAUSED:
+            if game_state == "playing" and not photo_mode:
+                save_game(true)
+            if game_state == "playing":
+                pause_game()
+        NOTIFICATION_APPLICATION_RESUMED:
+            _apply_safe_area()
+            _layout_hud()
+            _apply_render_scale()
+            _update_hud(true)
+        NOTIFICATION_APPLICATION_FOCUS_IN:
+            _apply_safe_area()
+            _layout_hud()
+        NOTIFICATION_EXIT_TREE:
+            if game_state == "playing":
+                save_game(true)
 
 func _process(delta: float) -> void:
     elapsed += delta

@@ -1,0 +1,8 @@
+STABILITY_HEADER elapsed_s mem_static_mb mem_static_max_mb obj_count node_count fps process_ms draws prims lang quality
+STABILITY 20 79.9 91.4 4074 1158 30 2.1 0 0 en low
+STABILITY 40 79.8 91.4 4074 1158 30 2.3 0 0 en medium
+STABILITY 59 79.8 91.4 4074 1158 30 1.7 0 0 en medium
+STABILITY 79 79.9 91.4 4074 1158 30 2.0 0 0 en high
+STABILITY 99 79.8 91.4 4074 1158 30 3.0 0 0 en low
+STABILITY 119 79.9 91.4 4074 1158 30 2.0 0 0 en low
+STABILITY_FINAL mem_static_mb=79.8841247558594 mem_static_max_mb=91.4080963134766 objs=4076 nodes=1158
