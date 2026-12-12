@@ -799,7 +799,10 @@ func _build_world_steps() -> void:
         [_tr("load_characters"), func() -> void: _create_player(), 340],
         [_tr("load_characters"), func() -> void: _create_dog(), 340],
         [_tr("load_ui"), func() -> void: _create_snowfall(), 1],
-        [_tr("load_ui"), func() -> void: _create_ui(), 120],
+        [_tr("load_ui"), func() -> void: _create_ui_core(), 30],
+        [_tr("load_ui"), func() -> void: _create_hud_redesign(), 15],
+        [_tr("load_ui"), func() -> void: _create_flow_ui(), 5],
+        [_tr("load_ui"), func() -> void: _create_worldmap_ui(), 10],
         [_tr("load_ui"), func() -> void: _apply_safe_area(), 1],
         [_tr("load_ui"), func() -> void: _build_post_layers(), 20],
         [_tr("load_audio"), func() -> void: _create_audio_player(), 1],
@@ -1624,6 +1627,8 @@ var terrain_ground_body: StaticBody3D
 var terrain_stream_queue: Array = []
 var terrain_stream_last_center := Vector2i(-9999, -9999)
 var terrain_stream_last_lead_key := -1
+var terrain_stream_queued_ids: Dictionary = {}
+var terrain_stream_queue_peak := 0
 var terrain_stream_last_lod := -1
 var terrain_chunks_built_total := 0
 var terrain_chunks_unloaded_total := 0
@@ -1759,6 +1764,7 @@ func _build_terrain_chunk_mesh(x0: float, z0: float, w: float, h: float, n_x: in
     return st.commit()
 
 func _build_terrain_chunk(ix: int, iz: int, lod: int) -> void:
+    var chunk_t0 := Time.get_ticks_msec()
     var id := _terrain_chunk_id(ix, iz)
     _unload_terrain_chunk(id)
     var bounds := _terrain_chunk_bounds(ix, iz)
@@ -1785,6 +1791,9 @@ func _build_terrain_chunk(ix: int, iz: int, lod: int) -> void:
     terrain_stream_active[id] = {"render": render_chunk, "physics": null, "physics_node": null, "lod": lod_clamped, "coord": Vector2i(ix, iz), "state": "Rendered", "last_used": elapsed}
     _ensure_terrain_chunk_physics(ix, iz)
     terrain_chunks_built_total += 1
+    var chunk_ms := Time.get_ticks_msec() - chunk_t0
+    if chunk_ms > 120:
+        print("CHUNK_BUILD_SLOW ", id, " ", chunk_ms, "ms lod=", lod_clamped)
 
 func _ensure_terrain_chunk_physics(ix: int, iz: int) -> void:
     var id := _terrain_chunk_id(ix, iz)
@@ -1843,6 +1852,8 @@ func _clear_terrain_chunks() -> void:
     terrain_stream_last_center = Vector2i(-9999, -9999)
     terrain_stream_last_lod = -1
     terrain_stream_last_lead_key = -1
+    terrain_stream_queue.clear()
+    terrain_stream_queued_ids.clear()
 
 func _build_terrain() -> void:
     _clear_terrain_chunks()
@@ -1851,12 +1862,15 @@ func _build_terrain() -> void:
     world.add_child(terrain_ground_body)
     var center_x := clampf(0.0, WORLD_MIN_X, WORLD_MAX_X)
     var center_z := clampf(4.0, WORLD_MIN_Z, WORLD_MAX_Z)
-    _update_terrain_chunk_streaming(Vector3(center_x, 0.0, center_z), true)
+    _update_terrain_chunk_streaming(Vector3(center_x, 0.0, center_z), true, true)
     var lake_pos := Vector3(18.0, ground_y(18.0, 18.0) + 0.03, 18.0)
     var lake := add_cylinder(world, 6.0, 6.0, 0.08, lake_pos, COL_ICE)
     lake.name = "FrozenLake"
 
-func _update_terrain_chunk_streaming(player_pos: Vector3, force := false) -> void:
+func _terrain_max_chunks_per_frame() -> int:
+    return {"low": 1, "medium": 2, "high": 3}.get(quality, 2)
+
+func _update_terrain_chunk_streaming(player_pos: Vector3, force := false, build_all := false) -> void:
     if terrain_ground_body == null or world == null:
         return
     # Load around current player and preload in movement direction; rendering remains per-client.
@@ -1886,43 +1900,78 @@ func _update_terrain_chunk_streaming(player_pos: Vector3, force := false) -> voi
     var lead_key := (int(velocity_dir.x * 100.0) * 131 + int(velocity_dir.z * 100.0) * 17 + center.x * 7 + center.y) & 0x3fffffff
     var lod_profile: int = _terrain_render_radius_chunks()
     var rebuild := force or terrain_stream_last_center != center or terrain_stream_last_lod != lod_profile or terrain_stream_last_lead_key != lead_key
-    if not rebuild:
-        return
-    var radius := _terrain_render_radius_chunks()
-    var wanted := {}
-    for iz in range(maxi(0, center_z - radius), mini(_terrain_chunk_rows() - 1, center_z + radius) + 1):
-        for ix in range(maxi(0, center_x - radius), mini(_terrain_chunk_cols() - 1, center_x + radius) + 1):
-            var id := _terrain_chunk_id(ix, iz)
-            var lod := _terrain_chunk_lod_for(ix, iz, center)
-            if lod <= 0:
+    if rebuild:
+        var radius := _terrain_render_radius_chunks()
+        var wanted := {}
+        for iz in range(maxi(0, center_z - radius), mini(_terrain_chunk_rows() - 1, center_z + radius) + 1):
+            for ix in range(maxi(0, center_x - radius), mini(_terrain_chunk_cols() - 1, center_x + radius) + 1):
+                var id := _terrain_chunk_id(ix, iz)
+                var lod := _terrain_chunk_lod_for(ix, iz, center)
+                if lod <= 0:
+                    continue
+                wanted[id] = lod
+        var player_id := _terrain_chunk_id(player_center.x, player_center.y)
+        if not wanted.has(player_id):
+            var player_lod := _terrain_chunk_lod_for(player_center.x, player_center.y, center)
+            if player_lod <= 0:
+                player_lod = 3
+            wanted[player_id] = player_lod
+        for id in terrain_stream_active.keys():
+            if not wanted.has(str(id)):
+                _unload_terrain_chunk(str(id))
+        var jobs: Array = []
+        for id_v in wanted.keys():
+            var wid := str(id_v)
+            var wl := int(wanted[wid])
+            if terrain_stream_active.has(wid) and int(terrain_stream_active[wid].get("lod", 0)) == wl:
                 continue
-            wanted[id] = lod
-            if not terrain_stream_active.has(id) or int(terrain_stream_active[id].get("lod", 0)) != lod:
-                _build_terrain_chunk(ix, iz, lod)
-            else:
-                var e: Dictionary = terrain_stream_active[id]
-                e["state"] = "Loaded"
-                e["last_used"] = elapsed
-                terrain_stream_active[id] = e
-    # Never leave the player's actual chunk unloaded because preloading shifted the square.
-    var player_id := _terrain_chunk_id(player_center.x, player_center.y)
-    if not wanted.has(player_id):
-        var player_lod := _terrain_chunk_lod_for(player_center.x, player_center.y, center)
-        if player_lod <= 0:
-            player_lod = 3
-        wanted[player_id] = player_lod
-        if not terrain_stream_active.has(player_id) or int(terrain_stream_active[player_id].get("lod", 0)) != player_lod:
-            _build_terrain_chunk(player_center.x, player_center.y, player_lod)
-    for id in terrain_stream_active.keys():
-        if not wanted.has(str(id)):
-            _unload_terrain_chunk(str(id))
-    terrain_stream_last_center = center
-    terrain_stream_last_lod = lod_profile
-    terrain_stream_last_lead_key = lead_key
-    if mp_mode == "client":
-        _rpc_chunk_subscribe.rpc_id(1, terrain_stream_active.keys(), world_generator_version, world_seed)
-    elif mp_mode == "host":
-        mp_chunk_subscriptions[multiplayer.get_unique_id()] = terrain_stream_active.keys()
+            var parts := wid.split("_")
+            var cix := int(parts[0])
+            var ciz := int(parts[1])
+            var dist := maxi(absi(cix - player_center.x), absi(ciz - player_center.y))
+            var off := Vector2(float(cix - player_center.x), float(ciz - player_center.y))
+            var dot := 0.0
+            if off.length() > 0.01:
+                dot = off.normalized().dot(Vector2(velocity_dir.x, velocity_dir.z))
+            jobs.append({"id": wid, "ix": cix, "iz": ciz, "lod": wl, "dist": dist, "dot": dot})
+        jobs.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+            var ap := str(a["id"]) == player_id
+            var bp := str(b["id"]) == player_id
+            if ap != bp:
+                return ap
+            if int(a["dist"]) != int(b["dist"]):
+                return int(a["dist"]) < int(b["dist"])
+            return float(a["dot"]) > float(b["dot"])
+        )
+        terrain_stream_queue = jobs
+        terrain_stream_queued_ids.clear()
+        for job_v in jobs:
+            terrain_stream_queued_ids[str(job_v["id"])] = true
+        terrain_stream_queue_peak = maxi(terrain_stream_queue_peak, jobs.size())
+        terrain_stream_last_center = center
+        terrain_stream_last_lod = lod_profile
+        terrain_stream_last_lead_key = lead_key
+        if mp_mode == "client":
+            _rpc_chunk_subscribe.rpc_id(1, wanted.keys(), world_generator_version, world_seed)
+        elif mp_mode == "host":
+            mp_chunk_subscriptions[multiplayer.get_unique_id()] = wanted.keys()
+    if terrain_stream_queue.is_empty():
+        return
+    var player_id_now := _terrain_chunk_id(player_center.x, player_center.y)
+    var budget := 999999 if build_all else _terrain_max_chunks_per_frame()
+    var built_now := 0
+    while not terrain_stream_queue.is_empty():
+        var job: Dictionary = terrain_stream_queue[0]
+        var jid := str(job["id"])
+        var is_player_job := jid == player_id_now
+        if built_now >= budget and not is_player_job:
+            break
+        terrain_stream_queue.remove_at(0)
+        terrain_stream_queued_ids.erase(jid)
+        if terrain_stream_active.has(jid) and int(terrain_stream_active[jid].get("lod", 0)) == int(job["lod"]):
+            continue
+        _build_terrain_chunk(int(job["ix"]), int(job["iz"]), int(job["lod"]))
+        built_now += 1
 
 func _zone_pos(zone_id: String) -> Vector3:
     for zone_v in zones:
@@ -3740,7 +3789,7 @@ func _round_panel(color: Color) -> Panel:
     panel.add_theme_stylebox_override("panel", style)
     return panel
 
-func _create_ui() -> void:
+func _create_ui_core() -> void:
     ui_layer = CanvasLayer.new()
     ui_layer.name = "GameUI"
     add_child(ui_layer)
@@ -4043,6 +4092,9 @@ func _create_ui() -> void:
     overlay_resume_button.pressed.connect(resume_game)
     overlay_restart_button = _make_button(_tr("restart"), overlay_vbox, Vector2(364.0, 48.0))
     overlay_restart_button.pressed.connect(restart_run)
+
+func _create_ui() -> void:
+    _create_ui_core()
     _create_hud_redesign()
     _create_flow_ui()
     _create_worldmap_ui()
@@ -7898,6 +7950,8 @@ func _layout_hud() -> void:
 func _update_compass() -> void:
     if compass_line == null or player == null:
         return
+    if panel != null and panel.visible:
+        return
     var vp := get_viewport().get_visible_rect().size
     if vp.x <= 0.0:
         vp = Vector2(960.0, 540.0)
@@ -8067,6 +8121,7 @@ const TRANSLATIONS := {
     "menu_join": {"id": "Gabung LAN", "en": "Join LAN"},
     "menu_settings": {"id": "Pengaturan", "en": "Settings"},
     "menu_credits": {"id": "Kredit", "en": "Credits"},
+    "credits_body": {"id": "FROSTBOUND 3D - game bertahan hidup salju orisinal.\n\nAset: Kenney, Quaternius, Poly Haven (CC0) - lihat docs/ASSET_LICENSES.md.\nDibangun dengan Godot Engine.", "en": "FROSTBOUND 3D - an original snow survival game.\n\nAssets: Kenney, Quaternius, Poly Haven (CC0) - see docs/ASSET_LICENSES.md.\nBuilt with the Godot Engine."},
     "menu_exit": {"id": "Keluar", "en": "Exit"},
     "lobby_start": {"id": "Mulai Game", "en": "Start Game"},
     "load_terrain": {"id": "Memuat terrain...", "en": "Loading terrain..."},
@@ -8622,6 +8677,7 @@ func _refresh_main_menu() -> void:
         menu_continue_btn.visible = FileAccess.file_exists("user://frostbound3d.cfg")
 
 func _enter_main_menu() -> void:
+    hide_panel()
     _player_drive_anim("Idle")
     flow_state = "menu"
     game_state = "menu"
@@ -8657,11 +8713,15 @@ func _menu_join() -> void:
     _open_lobby()
 
 func _menu_settings() -> void:
+    if menu_layer != null:
+        menu_layer.visible = false
     if ui_layer != null:
         ui_layer.visible = true
     show_panel("settings")
 
 func _menu_credits() -> void:
+    if menu_layer != null:
+        menu_layer.visible = false
     if ui_layer != null:
         ui_layer.visible = true
     show_panel("credits")
@@ -10468,15 +10528,31 @@ func hide_radial() -> void:
     if radial_panel != null:
         radial_panel.visible = false
 
+func _set_compass_visible(v: bool) -> void:
+    if compass_line != null:
+        compass_line.visible = v
+    if compass_center_tick != null:
+        compass_center_tick.visible = v
+    for letter_v in compass_letters.values():
+        var lbl := letter_v as Label
+        if lbl != null:
+            lbl.visible = v
+    if compass_obj_marker != null:
+        compass_obj_marker.visible = v
+    if compass_wp_marker != null:
+        compass_wp_marker.visible = v and waypoint_on
+
 func show_panel(mode: String) -> void:
     panel_mode = mode
     hide_radial()
     panel.visible = true
+    _set_compass_visible(false)
     refresh_panel()
 
 func hide_panel() -> void:
     if panel != null:
         panel.visible = false
+    _set_compass_visible(true)
 
 func _clear_panel_buttons() -> void:
     for child in panel_buttons.get_children():
@@ -10726,6 +10802,10 @@ func refresh_panel() -> void:
             _add_panel_button(_tr("set_apply"), func() -> void: _save_settings(); notify(_tr("set_saved")))
             _add_panel_button(_tr("set_reset_all"), func() -> void: _reset_settings_category("all"))
             _add_panel_button(_tr("btn_pause"), func() -> void: pause_game())
+            _add_panel_button(_tr("back"), func() -> void: _settings_back())
+        "credits":
+            panel_title.text = _tr("menu_credits")
+            panel_body.text = _tr("credits_body")
             _add_panel_button(_tr("back"), func() -> void: _settings_back())
         "update":
             panel_title.text = _tr("title_update")

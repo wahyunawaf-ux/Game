@@ -733,6 +733,33 @@ func run() -> void:
     check(str(game.call("_pick_update_asset_url", fake_assets)) == "https://example.invalid/game.apk", "update asset picker finds apk")
     check(str(game.call("_pick_update_asset_url", [])) == "", "update asset picker empty is empty")
     check(str(game.call("_current_version_name")) == "5.4.1", "game version name is 5.4.1")
+    game.call("_set_quality", "low")
+    check(int(game.call("_terrain_max_chunks_per_frame")) == 1, "stream budget low is 1 chunk per frame")
+    game.call("_set_quality", "medium")
+    check(int(game.call("_terrain_max_chunks_per_frame")) == 2, "stream budget medium is 2 chunks per frame")
+    game.call("show_panel", "credits")
+    var credits_title: String = str((game.get("panel_title") as Label).text)
+    check(credits_title == str(game.call("_tr", "menu_credits")), "credits panel case exists")
+    game.call("hide_panel")
+    teleport(game, Vector3(1200.0, 0.0, 1100.0))
+    game.call("_update_terrain_chunk_streaming", Vector3(1200.0, 0.0, 1100.0), false)
+    var stream_active: Dictionary = game.get("terrain_stream_active")
+    var player_chunk_now: String = str(game.call("_mp_chunk_id_for_pos", (game.get("player") as Node3D).position))
+    check(stream_active.has(player_chunk_now), "streaming builds player chunk immediately")
+    var stream_queue: Array = game.get("terrain_stream_queue")
+    var queued_seen: Dictionary = {}
+    var queue_has_dup := false
+    for job_v in stream_queue:
+        var jid := str((job_v as Dictionary).get("id", ""))
+        if queued_seen.has(jid):
+            queue_has_dup = true
+        queued_seen[jid] = true
+    check(not queue_has_dup, "stream queue has no duplicate chunk jobs")
+    check(int(game.get("terrain_stream_queue_peak")) >= stream_queue.size(), "stream queue peak tracked")
+    game.call("show_panel", "craft")
+    check(not (game.get("compass_line") as Control).visible, "compass hidden while panel open")
+    game.call("hide_panel")
+    check((game.get("compass_line") as Control).visible, "compass restored when panel closes")
     var lang_before := str(game.get("set_language"))
     game.call("_cycle_language")
     check(str(game.get("set_language")) != lang_before, "language cycles to other language")
