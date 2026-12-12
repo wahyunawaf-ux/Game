@@ -1,0 +1,532 @@
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+
+PASS: main scene loads
+LOAD_ENGINE_READY 314ms
+LOAD_STEP Loading terrain... 553ms
+LOAD_STEP Growing the forest... 26ms
+LOAD_STEP Building locations... 16ms
+LOAD_STEP Preparing the world... 2ms
+LOAD_STEP Scattering resources... 8ms
+LOAD_STEP Loading characters & wildlife... 11ms
+LOAD_STEP Loading characters & wildlife... 19ms
+LOAD_STEP Loading characters & wildlife... 278ms
+LOAD_STEP Loading characters & wildlife... 168ms
+LOAD_STEP Preparing interface... 0ms
+LOAD_STEP Preparing interface... 48ms
+LOAD_STEP Preparing interface... 1ms
+LOAD_STEP Preparing interface... 17ms
+LOAD_STEP Loading audio... 0ms
+LOAD_STEP Loading audio... 80ms
+LOAD_STEP Loading audio... 0ms
+LOAD_STEP Optimizing shadows... 3ms
+LOAD_STEP Preparing menus & saves... 2ms
+LOAD_TOTAL 1651ms weights=1701
+LOAD_MENU_READY 1651ms
+PASS: main menu shown after loading (waited 16 frames)
+PASS: main menu layer visible
+PASS: new survival enters gameplay
+PASS: resources populated (46)
+PASS: enemies populated for enlarged map (10)
+PASS: resource interact succeeds
+PASS: resource grants item
+PASS: campfire refuses insufficient materials
+PASS: campfire builds
+PASS: quest advances to recording
+PASS: campfire counted
+PASS: stone axe crafts at workbench
+PASS: axe equipment enabled
+PASS: shelter builds
+PASS: shelter counted
+PASS: recording resource exists
+PASS: recording interact succeeds
+PASS: recording_found set
+PASS: quest advances to radio
+PASS: radio interact succeeds
+PASS: radio repaired
+PASS: quest advances to tower
+PASS: tower interact succeeds
+PASS: tower repaired
+PASS: melee attack succeeds
+PASS: melee damages enemy
+PASS: ranged attack succeeds
+PASS: ranged consumes ammo
+PASS: eat cooked meat
+PASS: hunger restored
+PASS: bandage crafts at cooking station
+PASS: bandage usable
+PASS: bandage heals
+PASS: flashlight toggles on
+PASS: fast travel blocked in storm
+PASS: fast travel succeeds when safe
+PASS: fast travel moves player near zone
+PASS: keyboard movement moves player
+PASS: touch joystick registers
+PASS: touch drag sets joystick
+PASS: touch release clears joystick
+PASS: radial menu toggles on
+PASS: radial menu hides
+PASS: objective arrow available (←)
+PASS: radial return target (Glade) fast travel works when safe
+PASS: quality low applies
+PASS: save succeeds
+PASS: load succeeds
+PASS: load restores inventory
+PASS: win-path shelter builds
+PASS: win condition triggers
+PASS: low-hp vignette created
+PASS: photo mode toggles on
+PASS: photo mode toggles off and restores timescale
+PASS: dynamic footprint spawns
+PASS: physics props exist
+PASS: drink clean water works
+PASS: thirst restored by drinking
+PASS: tool durability decreases
+PASS: encumbrance slows runner
+PASS: pack helpers exist
+PASS: purifier builds
+PASS: farm plot builds
+PASS: chest builds
+PASS: furnace builds
+PASS: smelt blocked without blueprint
+PASS: smelt queued with blueprint
+PASS: smelted ingot received
+PASS: merchant buy works
+PASS: bought item received
+PASS: chest deposit empties wood
+PASS: chest withdraw restores wood
+PASS: bounty completes
+PASS: ambient wildlife spawned
+PASS: lock-on acquires target
+PASS: lock-on releases target
+PASS: boss spawned once
+PASS: boss not duplicated
+PASS: arrow projectile spawned
+PASS: lethal damage deactivates enemy
+PASS: physical loot parcel dropped
+PASS: ragdoll fall queued
+PASS: damage number spawned
+PASS: zipline builds
+PASS: zipline registered
+PASS: ladder builds
+PASS: ladder interact on
+PASS: climbing engages
+PASS: ladder interact off
+PASS: climbing disengages
+PASS: cave gate locks released
+PASS: cave portal teleports inside
+PASS: cave portal teleports back out
+PASS: fallen tree chopped clear
+PASS: nest scavenged for herb
+PASS: piton route ride starts
+PASS: ghost preview created
+PASS: tutorial hint label exists
+PASS: contextual hint text set
+PASS: minimap SubViewport camera exists
+PASS: herb cures sickness
+PASS: character tint scarf applied
+PASS: tactical ping placed
+PASS: waypoint beacon set
+PASS: emote chat bubble shown
+PASS: campfire builds for drying
+PASS: dry wood recipe reachable
+PASS: ice crack helper exists
+PASS: ice crack spawned without error
+MP_HOST_OK id=1 addr=172.18.0.1
+PASS: multiplayer host starts
+PASS: lobby character choice applies
+PASS: lobby ready toggles
+PASS: multiplayer stops cleanly
+PASS: AnimationTree active and driving player
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+PASS: AnimationTree pose changes Idle->Walk
+PASS: AnimationTree state machine in Walk
+PASS: feed dog interact works
+PASS: dog trust increased by feeding
+PASS: character panel shows preview/equipment
+PASS: interaction highlight ring created
+PASS: silent autosave save works
+PASS: autosave timer member exists
+PASS: fishing minigame starts cast
+PASS: fishing bite triggers strike window
+PASS: fishing strike interact resolves
+PASS: fishing minigame awards fish
+PASS: fishing state resets after catch
+PASS: photo mode blur overlay visible (DOF equivalent)
+PASS: photo blur overlay hides on exit
+PASS: cave area echo tap present
+PASS: no echo outside cave (per-area audio)
+PASS: adaptive pad music layer exists
+PASS: adaptive combat music layer exists
+PASS: music threat rises near enemy
+PASS: combat music layer swells near enemy
+PASS: zipline ride starts on interact
+PASS: zipline ride arrives at far end
+PASS: enemy hears sprinting player
+PASS: host weather sync applies on client
+MP_HOST_OK id=1 addr=172.18.0.1
+PASS: chest anti-dup blocks replayed sequence
+PASS: chest host accepts next sequence
+PASS: night spawner spawns wolf at night
+PASS: character preview viewport exists
+PASS: preview rect attached in character panel
+PASS: character preview rect visible in panel
+PASS: preview viewport renders while character panel open
+PASS: preview viewport pauses when panel closed
+PASS: wild fox found for taming test
+PASS: fox not tamed after 2 feeds
+PASS: fox tamed after 3 feeds (trust 100)
+PASS: fox trust reached 100
+PASS: tamed fox follows player
+PASS: photo DOF shader rect visible in photo mode
+PASS: photo DOF uses a real shader material
+PASS: photo DOF rect hides on exit
+PASS: build definitions have unique ids (no duplicates)
+PASS: signpost builds (duplicate case regression)
+PASS: fishing cast for cancel test
+PASS: fishing cancels when walking away
+PASS: Eat/Light buttons no longer overlap hint label
+PASS: save with queued craft
+PASS: load restores saved game
+PASS: craft queue persists across save/load
+PASS: six survival diamonds created
+PASS: hotbar has eight slots
+PASS: compass cardinal letters exist
+PASS: compass N centered when facing north
+PASS: compass S centered when facing south
+PASS: HP diamond reddens/brights with health value
+PASS: temperature diamond shows ambient Celsius
+PASS: clock label shows game time
+PASS: on-screen FPS counter exists
+PASS: FPS counter updates with engine FPS
+PASS: hotbar slot 3 (bow) selects
+PASS: ranged fires with bow selected
+PASS: bow slot preference consumes arrows not ammo
+PASS: ammo counter shows rifle ammo when rifle slot selected
+PASS: ranged fires with rifle selected
+PASS: rifle slot preference consumes ammo
+PASS: old stats panel hidden behind new HUD
+PASS: minimap retained after redesign
+PASS: touch controls hidden on PC layout
+PASS: player has no backpack accessory
+PASS: real held axe weapon model created
+PASS: torch prop removed
+PASS: real held ranged weapon node created
+PASS: no torus accessories (scarf/collars) on player or dog
+PASS: no backpack nodes remain on dog
+PASS: death without totem enters downed decision (no recursion)
+PASS: downed decision overlay shown on death without totem
+PASS: downed respawn at Glade restores playing + health
+PASS: totem respawn restores playing state
+PASS: totem respawn restores health to 45
+PASS: totem respawn teleports to totem
+PASS: world map opens
+PASS: world map closes
+PASS: settings grouped panel shows group headers
+PASS: language cycles to other language
+PASS: language cycles back
+PASS: Music/SFX audio buses exist
+PASS: cutscene starts
+PASS: cutscene skippable and marks seen
+PASS: sleeping claims shelter respawn point
+PASS: shiba + stag wildlife spawned
+PASS: snow intensifies toward evening
+PASS: map enlarged to 176m across
+PASS: wolf enemy uses animated internet model
+PASS: raider enemy uses animated knight model
+PASS: boss uses animated spider model
+PASS: real axe asset held when axe equipped
+PASS: held axe contains internet weapon model
+PASS: minimap viewport not perpetually rendering (low-end opt)
+PASS: minimap refreshes once after player moves
+PASS: low quality disables sun shadows
+PASS: low quality disables glow
+PASS: medium quality restores shadows
+Frostbound 3D smoke checks: 217 passed, 0 failed, total 217
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+WARNING: 1 RID of type "CanvasItem" was leaked.
+     at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2483)
+ERROR: 1 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2284)
