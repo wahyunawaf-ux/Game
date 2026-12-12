@@ -3234,7 +3234,7 @@ func _make_button(text: String, parent: Node, min_size := Vector2.ZERO) -> Butto
     var hover := StyleBoxFlat.new()
     _style_box(hover, Color(0.20, 0.31, 0.39, 0.98), COL_EMBER)
     var pressed := StyleBoxFlat.new()
-    _style_box(pressed, Color(0.34, 0.22, 0.14, 0.98), COL_EMBER)
+    _style_box(pressed, Color(0.30, 0.18, 0.10, 0.98), COL_EMBER)
     var disabled := StyleBoxFlat.new()
     _style_box(disabled, Color(0.12, 0.15, 0.18, 0.92), Color(0.30, 0.36, 0.40))
     button.add_theme_stylebox_override("normal", normal)
@@ -3782,9 +3782,12 @@ func _position_center_boxes() -> void:
     var vp := get_viewport().get_visible_rect().size
     if vp.x <= 0.0 or vp.y <= 0.0:
         vp = Vector2(960.0, 540.0)
-    for box_v in centered_boxes:
+    for box_v in centered_boxes.duplicate():
+        if not is_instance_valid(box_v):
+            centered_boxes.erase(box_v)
+            continue
         var box := box_v as Control
-        if box == null or not is_instance_valid(box):
+        if box == null:
             continue
         box.position = ((vp - box.size) * 0.5).round()
 
