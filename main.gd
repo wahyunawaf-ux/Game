@@ -831,7 +831,29 @@ func _preload_language() -> void:
         if lang in ["id", "en"]:
             set_language = lang
 
+func _load_optional_rust_extension() -> void:
+    if OS.has_feature("android") or ClassDB.class_exists("FrostboundRustTerrain"):
+        return
+    var ext_path := "res://extensions/frostbound_rust/frostbound_rust.gdextension.desktop"
+    if not FileAccess.file_exists(ext_path):
+        return
+    # Copy verified desktop-only config to user:// with Godot's discoverable suffix.
+    var source_file := FileAccess.open(ext_path, FileAccess.READ)
+    if source_file == null:
+        return
+    var config_bytes := source_file.get_buffer(source_file.get_length())
+    source_file.close()
+    var runtime_ext_path := "user://frostbound_rust.gdextension"
+    var runtime_file := FileAccess.open(runtime_ext_path, FileAccess.WRITE)
+    if runtime_file == null:
+        return
+    runtime_file.store_buffer(config_bytes)
+    runtime_file.close()
+    var status = GDExtensionManager.load_extension(runtime_ext_path)
+    print("RUST_GDEXTENSION load_status=", status, "available=", ClassDB.class_exists("FrostboundRustTerrain"))
+
 func _ready() -> void:
+    _load_optional_rust_extension()
     Engine.max_fps = 60
     Engine.physics_ticks_per_second = 30
     rng.seed = world_seed

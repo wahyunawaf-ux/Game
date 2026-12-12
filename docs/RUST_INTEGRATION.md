@@ -16,12 +16,12 @@ Frostbound remains **one Godot 4.3 project**. `extensions/frostbound_rust/` adds
 ```
 extensions/frostbound_rust/
   Cargo.toml
-  frostbound_rust.gdextension
+  frostbound_rust.gdextension.desktop
   libfrostbound_rust.so        # Linux x86_64 release build
   src/lib.rs
 ```
 
-`.gdextension`:
+`.gdextension.desktop` source; desktop runtime copies it to `user://frostbound_rust.gdextension`:
 ```
 [configuration]
 entry_symbol = "gdext_rust_init"
@@ -33,7 +33,7 @@ linux.x86_64 = "res://extensions/frostbound_rust/libfrostbound_rust.so"
 linux.debug.x86_64 = "res://extensions/frostbound_rust/libfrostbound_rust.so"
 linux.release.x86_64 = "res://extensions/frostbound_rust/libfrostbound_rust.so"
 ```
-No Android `arm64` library key. Commented platform gaps documented. GDExtension `[libraries]` on unsupported platforms must not crash if `ClassDB.class_exists("FrostboundRustTerrain")` is false.
+No Android `arm64` library key. Commented platform gaps documented. Android skips `_load_optional_rust_extension`; GDScript checks `ClassDB.class_exists("FrostboundRustTerrain")`. Desktop `_ready` runtime-loads verified `.gdextension.desktop` config copied to `user://frostbound_rust.gdextension`. Unsupported platforms must not crash.
 
 ## API compatibility + data
 
@@ -47,7 +47,7 @@ The Rust code reproduces **only called, verified logic** for `_hash01`, `_distan
 
 **GDScript fallback:** `use_rust_terrain=true` by default but `_rust_terrain_available()` checks `ClassDB.class_exists`. `_build_terrain_chunk_mesh` uses Rust only when available; **same GDScript original pipeline remains intact when unavailable**. No GDScript scripts deleted. `_set_quality`, streaming, scene tree mesh creation, material, physics, rendering, persistence all still GDScript. Android can run fallback if no native ARM64 library. 
 
-**Flag rollback:** `use_rust_terrain=false`, or remove `.gdextension`, or remove `.so`, restores GDScript. Rust source retained; no migration; save/load unchanged; world output parity checked.
+**Flag rollback:** `use_rust_terrain=false`, or remove `.gdextension.desktop`, or remove `.so`, restores GDScript. Rust source retained; no migration; save/load unchanged; world output parity checked.
 
 ## Benchmark method + results (real Frostbound chunks; no synthetic unrelated microbench)
 
