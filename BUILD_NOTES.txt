@@ -1,0 +1,48 @@
+Frostbound 3D — source project v3.5 (Godot 4.3)
+================================================
+
+Quick start
+-----------
+1. Open the folder in Godot 4.3 (mobile renderer project, 960x540 landscape).
+2. Let the editor import assets (first open may take a while).
+3. Run the main scene (main.tscn) or press Play.
+
+Build the Android APK
+---------------------
+- Export preset "Android": ARM64, exports/Frostbound3D-debug.apk.
+- Sign with apksigner using a debug keystore:
+    apksigner sign --ks <keystore> --ks-key-alias androiddebugkey \
+      --out Frostbound3D-vXX-debug-signed.apk Frostbound3D-debug.apk
+
+Build the Android App Bundle (AAB) — optional
+---------------------------------------------
+- Preset "Android AAB" requires Gradle build: install the Android build
+  template from the editor (Project > Install Android Build Template),
+  set export/android/android_sdk_path andJDK 17 exactly in Editor Settings
+  (export/android/java_sdk_path), then export preset "Android AAB".
+
+Verify
+------
+- Headless smoke test (154 behavior checks):
+    godot --headless --path . --script res://tests/smoke_test.gd
+- Per-module evidence audit (200 modules):
+    python3 tests/module_evidence_check.py
+- Feature fidelity checker:
+    python3 tests/fidelity_check.py
+- LAN multiplayer two-process loopback: run the game twice with
+  --mp-host and --mp-join user args.
+
+Layout
+------
+main.gd / main.tscn   the whole game (monolith)
+assets/               CC0/public-source models & textures with licenses kept
+docs/                 tracker, integration notes, release checklist, scores
+tests/                smoke test, captures, audit/fidelity checkers
+
+Notes
+-----
+- The android/build template directory is intentionally not included
+  (regenerable from the editor; see above). android/.build_version kept.
+- This is an original-inspired build; no proprietary Permafrost
+  source/assets/branding are included. Third-party assets are
+  CC0/public downloads (Kenney, Quaternius, three.js Soldier, Poly Haven).
