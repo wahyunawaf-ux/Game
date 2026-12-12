@@ -24,7 +24,9 @@ Game memeriksa rilis terbaru di GitHub (`wahyunawaf-ux/Game`) dan menawarkan und
 
 Urutan prioritas di `_current_version_name()`:
 
-1. `ProjectSettings` `application/config/version` (`project.godot`, saat ini `5.4`), bila tidak kosong;
+1. `ProjectSettings` `application/config/version` (`project.godot`, saat ini `5.4.1`), bila tidak kosong;
+
+> Catatan: APK yang sudah dirilis sebagai `5.4` **belum** memiliki updater — rilis `5.4.1` adalah build pertama yang memuatnya, sehingga pemain dengan 5.4 harus memasang 5.4.1 ini secara manual satu kali.
 2. Konstanta `GAME_VERSION_NAME`/`GAME_VERSION_CODE` di `main.gd`.
 
 Perbandingan memakai bagian numerik nama versi (`_version_parts_from_tag` + `_is_newer_version`, dibandingkan berdampingan per komponen, komponen hilang dianggap 0). Tag tanpa awalan `frostbound3d-v` juga diterima selama format akhirnya `vX.Y...`.

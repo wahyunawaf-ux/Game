@@ -732,7 +732,7 @@ func run() -> void:
     var fake_assets: Array = [{"name": "notes.txt", "browser_download_url": "https://example.invalid/notes.txt"}, {"name": "Frostbound3D-v9.9.apk", "browser_download_url": "https://example.invalid/game.apk"}]
     check(str(game.call("_pick_update_asset_url", fake_assets)) == "https://example.invalid/game.apk", "update asset picker finds apk")
     check(str(game.call("_pick_update_asset_url", [])) == "", "update asset picker empty is empty")
-    check(str(game.call("_current_version_name")) == "5.4", "game version name is 5.4")
+    check(str(game.call("_current_version_name")) == "5.4.1", "game version name is 5.4.1")
     var lang_before := str(game.get("set_language"))
     game.call("_cycle_language")
     check(str(game.get("set_language")) != lang_before, "language cycles to other language")

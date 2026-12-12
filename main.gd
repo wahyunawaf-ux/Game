@@ -15,8 +15,8 @@ const CHUNK_ROWS := int(ceil(WORLD_WIDTH_Z / CHUNK_SIZE_M))
 const DAY_LENGTH := 360.0  # one configurable game day in seconds; shared world clock source
 # In-game version source of truth for the update checker. Bump together with
 # export_presets.cfg version/name + version/code and project.godot config/version.
-const GAME_VERSION_NAME := "5.4"
-const GAME_VERSION_CODE := 89
+const GAME_VERSION_NAME := "5.4.1"
+const GAME_VERSION_CODE := 90
 const UPDATE_RELEASES_API := "https://api.github.com/repos/wahyunawaf-ux/Game/releases/latest"
 const UPDATE_RELEASES_URL := "https://github.com/wahyunawaf-ux/Game/releases"
 const MOVE_SPEED := 7.0
@@ -4842,7 +4842,7 @@ func _check_for_updates(manual: bool) -> void:
         notify(_tr("update_checking_notify"))
         if panel != null and panel.visible and panel_mode == "settings":
             refresh_panel()
-    var headers := PackedStringArray(["Accept: application/vnd.github+json", "User-Agent: Frostbound3D-Updater/5.4"])
+    var headers := PackedStringArray(["Accept: application/vnd.github+json", "User-Agent: Frostbound3D-Updater/5.4.1"])
     var err := update_http.request(UPDATE_RELEASES_API, headers)
     if err != OK:
         _finish_update_failed(manual)
