@@ -8624,7 +8624,7 @@ func _rpc_chest_op(op: String, seq: int) -> void:
         _chest_withdraw_all()
     _rpc_chest_state.rpc(_mp_chest_serialize())
 
-@rpc("any_peer", "unreliable")
+@rpc("any_peer", "reliable")
 func _rpc_chest_state(entries: Array) -> void:
     chest_storage.clear()
     for e_v in entries:
