@@ -273,6 +273,11 @@ var remote_anim_state := "Idle"
 var remote_hp := 100.0
 var remote_down := false
 var remote_peer_id := 0
+var remote_avatars: Dictionary = {}  # per-client rendered avatars; rendering remains local
+var mp_chunk_subscriptions: Dictionary = {}  # peer_id -> stable chunk ids requested by that client
+var mp_remote_positions: Dictionary = {}  # peer_id -> latest relayed position + update time
+var mp_interest_radius_m := 900.0
+var mp_net_stats := {"sent": 0, "received": 0, "filtered": 0, "bytes_estimate": 0}
 var mp_down := false
 var mp_revive_progress := 0.0
 var mp_sleep_vote := false
@@ -1844,6 +1849,10 @@ func _update_terrain_chunk_streaming(player_pos: Vector3, force := false) -> voi
     terrain_stream_last_center = center
     terrain_stream_last_lod = lod_profile
     terrain_stream_last_lead_key = lead_key
+    if mp_mode == "client":
+        _rpc_chunk_subscribe.rpc_id(1, terrain_stream_active.keys(), WORLD_GENERATOR_VERSION, WORLD_SEED)
+    elif mp_mode == "host":
+        mp_chunk_subscriptions[multiplayer.get_unique_id()] = terrain_stream_active.keys()
 
 func _zone_pos(zone_id: String) -> Vector3:
     for zone_v in zones:
@@ -8960,6 +8969,30 @@ func _update_preview() -> void:
     preview_camera.look_at(player.position + Vector3(0.0, 1.35 + jump_y, 0.0), Vector3.UP)
 
 func _update_social_fx(delta: float) -> void:
+    # Per-client smooth remote rendering + stale/disconnected honesty; server filters relevance.
+    for remote_key_v in remote_avatars.keys():
+        var remote_key := str(remote_key_v)
+        var remote_node: Node3D = remote_avatars[remote_key]
+        if remote_node == null or not is_instance_valid(remote_node):
+            remote_avatars.erase(remote_key)
+            continue
+        var rec: Dictionary = mp_remote_positions.get(remote_key, {})
+        if rec.is_empty():
+            continue
+        var target_pos: Vector3 = rec.get("pos", remote_node.position)
+        var render_pos := Vector3(target_pos.x, ground_y(target_pos.x, target_pos.z), target_pos.z)
+        remote_node.position = remote_node.position.lerp(render_pos, minf(1.0, delta * 10.0))
+        var anim_name := str(rec.get("anim", "Idle"))
+        if anim_name == "Walk" or anim_name == "Run":
+            remote_node.position.y = render_pos.y + absf(sin(elapsed * (12.0 if anim_name == "Run" else 8.0))) * 0.045
+        else:
+            remote_node.position.y = render_pos.y
+        var face_v: Vector3 = rec.get("facing", Vector3(0.0,0.0,-1.0))
+        if face_v.length() > 0.05:
+            remote_node.rotation.y = lerp_angle(remote_node.rotation.y, atan2(face_v.x, face_v.z), minf(1.0, delta * 10.0))
+        rec["stale"] = elapsed - float(rec.get("last_update", elapsed)) > 3.0
+        remote_node.modulate = Color(1.0,1.0,1.0,0.45) if bool(rec.get("stale", false)) else Color(1.0,1.0,1.0,1.0)
+        mp_remote_positions[remote_key] = rec
     for ping_v in ping_markers.duplicate():
         var ping: Dictionary = ping_v
         var pnode: Node3D = ping["node"]
@@ -9100,6 +9133,13 @@ func _mp_stop(silent := false) -> void:
     mp_mode = "off"
     mp_host_addr = ""
     mp_peers.clear()
+    mp_chunk_subscriptions.clear()
+    mp_remote_positions.clear()
+    for avatar_key in remote_avatars.keys():
+        var avatar_node: Node3D = remote_avatars[avatar_key]
+        if avatar_node != null and is_instance_valid(avatar_node):
+            avatar_node.queue_free()
+    remote_avatars.clear()
     mp_down = false
     mp_revive_progress = 0.0
     if remote_avatar != null and is_instance_valid(remote_avatar):
@@ -9138,6 +9178,12 @@ func _mp_on_peer_disconnected(id: int) -> void:
     mp_peers.erase(id)
     mp_sleep_votes.erase(id)
     mp_tx_last.erase(id)
+    mp_chunk_subscriptions.erase(str(id))
+    mp_remote_positions.erase(str(id))
+    var disconnected_avatar: Node3D = remote_avatars.get(str(id), null)
+    if disconnected_avatar != null and is_instance_valid(disconnected_avatar):
+        disconnected_avatar.queue_free()
+    remote_avatars.erase(str(id))
     if remote_peer_id == id:
         remote_peer_id = 0
         remote_down = false
@@ -9169,6 +9215,35 @@ func _mp_on_server_disconnected() -> void:
     if remote_avatar != null and is_instance_valid(remote_avatar):
         remote_avatar.visible = false
 
+func _mp_peer_position(peer_id: int) -> Vector3:
+    if peer_id == 1:
+        return player.position if player != null else Vector3.ZERO
+    var rec: Dictionary = mp_remote_positions.get(str(peer_id), {})
+    var p: Variant = rec.get("pos", Vector3.ZERO)
+    return p if p is Vector3 else Vector3.ZERO
+
+func _mp_chunk_id_for_pos(pos: Vector3) -> String:
+    var ux := clampi(floori((clampf(pos.x, WORLD_MIN_X, WORLD_MAX_X - 0.001) - WORLD_MIN_X) / CHUNK_SIZE_M), 0, _terrain_chunk_cols() - 1)
+    var uz := clampi(floori((clampf(pos.z, WORLD_MIN_Z, WORLD_MAX_Z - 0.001) - WORLD_MIN_Z) / CHUNK_SIZE_M), 0, _terrain_chunk_rows() - 1)
+    return _terrain_chunk_id(ux, uz)
+
+func _mp_should_send(sender: int, target: int, pos: Vector3, kind := "player") -> bool:
+    if sender == target or target == 1:
+        return false
+    var target_pos := _mp_peer_position(target)
+    var in_range := target_pos.distance_to(pos) < mp_interest_radius_m
+    if in_range:
+        return true
+    var chunks: Array = mp_chunk_subscriptions.get(str(target), [])
+    var chunk_id := _mp_chunk_id_for_pos(pos)
+    if chunks.has(chunk_id):
+        return true
+    if kind in ["mission", "world", "team_marker", "ownership", "shared_object"]:
+        return true
+    if target_pos.distance_to(pos) < mp_interest_radius_m * 1.25:
+        return true
+    return false
+
 @rpc("any_peer", "unreliable")
 func _rpc_snapshot(pos: Vector3, facing: Vector3, anim: String, hp: float, downed: bool) -> void:
     var sender := multiplayer.get_remote_sender_id()
@@ -9192,6 +9267,18 @@ func _rpc_snapshot(pos: Vector3, facing: Vector3, anim: String, hp: float, downe
     remote_avatar.position = Vector3(pos.x, ground_y(pos.x, pos.z), pos.z)
     if pos.distance_to(player.position) > 0.1:
         remote_avatar.rotation.y = atan2(facing.x, facing.z)
+    mp_remote_positions[str(sender)] = {"id": sender, "pos": pos, "facing": facing, "anim": anim, "hp": hp, "downed": downed, "last_update": elapsed, "stale": false}
+    if mp_mode == "host" and sender != 1:
+        for peer_v in multiplayer.get_peers():
+            var target := int(peer_v)
+            if target == sender or target == 1:
+                continue
+            if _mp_should_send(sender, target, pos):
+                _rpc_remote_snapshot.rpc_id(target, sender, pos, facing, anim, hp, downed)
+                mp_net_stats["sent"] = int(mp_net_stats.get("sent", 0)) + 1
+                mp_net_stats["bytes_estimate"] = int(mp_net_stats.get("bytes_estimate", 0)) + 48
+            else:
+                mp_net_stats["filtered"] = int(mp_net_stats.get("filtered", 0)) + 1
 
 @rpc("any_peer", "reliable")
 func _rpc_lobby(p_name: String, ready: bool, character: int) -> void:
@@ -9242,6 +9329,50 @@ func _rpc_weather(t: float, w: String, d: int, intensity: float = -1.0, wind: fl
         storm_timer = current_storm_timer
     if day_len > 0.0:
         day_length_seconds = day_len
+
+@rpc("any_peer", "unreliable")
+func _rpc_remote_snapshot(remote_id: int, pos: Vector3, facing: Vector3, anim: String, hp: float, downed: bool) -> void:
+    var key := str(remote_id)
+    var previous: Dictionary = mp_remote_positions.get(key, {})
+    mp_remote_positions[key] = {"id": remote_id, "pos": pos, "facing": facing, "anim": anim, "hp": hp, "downed": downed, "last_update": elapsed, "prev_pos": previous.get("pos", pos), "stale": false}
+    var avatar := _remote_avatar_for(remote_id)
+    if avatar != null:
+        avatar.visible = true
+        avatar.position = Vector3(pos.x, ground_y(pos.x, pos.z), pos.z)
+        if facing.length() > 0.05:
+            avatar.rotation.y = atan2(facing.x, facing.z)
+    mp_net_stats["received"] = int(mp_net_stats.get("received", 0)) + 1
+
+func _remote_avatar_for(id: int) -> Node3D:
+    var key := str(id)
+    if remote_avatars.has(key):
+        var existing: Node3D = remote_avatars[key]
+        if existing != null and is_instance_valid(existing):
+            return existing
+    if world == null:
+        return null
+    var avatar := Node3D.new()
+    avatar.name = "RemotePlayer_%d" % id
+    world.add_child(avatar)
+    _make_bot(avatar)
+    var remote_label := _label3d(avatar, "Player", Vector3(0.0, 2.5, 0.0), Color(0.65, 0.95, 1.0))
+    remote_label.font_size = 44
+    avatar.visible = true
+    remote_avatars[key] = avatar
+    return avatar
+
+@rpc("any_peer", "reliable")
+func _rpc_chunk_subscribe(chunk_ids: Array, generator_version_check: int = WORLD_GENERATOR_VERSION, seed_check: int = WORLD_SEED) -> void:
+    var sender := multiplayer.get_remote_sender_id()
+    if sender == -1:
+        return
+    if generator_version_check != WORLD_GENERATOR_VERSION or seed_check != WORLD_SEED:
+        print("MP_CHUNK_SYNC mismatch peer=", sender, " generator=", generator_version_check, " seed=", seed_check, " expected_generator=", WORLD_GENERATOR_VERSION, " expected_seed=", WORLD_SEED)
+    var cleaned: Array[String] = []
+    for chunk_id_v in chunk_ids.slice(0, 256):
+        cleaned.append(str(chunk_id_v))
+    mp_chunk_subscriptions[sender] = cleaned
+    mp_net_stats["received"] = int(mp_net_stats.get("received", 0)) + 1
 
 @rpc("any_peer", "reliable")
 func _rpc_request_state() -> void:
