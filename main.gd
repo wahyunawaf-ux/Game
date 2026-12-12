@@ -3005,6 +3005,18 @@ func _build_resources() -> void:
         var p := Vector3(x, ground_y(x, z), z)
         if _is_clear_spot(p, 4.0) and not _in_start_corridor(p):
             _spawn_resource(kinds[i % kinds.size()], p)
+    # Bounded regional resources at every planned landmark/safe area; persistent when chunks unload.
+    var regional_kinds := ["wood", "stone", "scrap", "fat", "meat", "ore", "herb", "fish", "treasure"]
+    var regional_index := 0
+    for landmark_v in REGIONAL_LANDMARKS:
+        var landmark: Dictionary = landmark_v
+        var anchor_pos: Vector3 = landmark["pos"]
+        var rx := anchor_pos.x + 6.0
+        var rz := anchor_pos.z + 5.0
+        var rp := Vector3(rx, ground_y(rx, rz), rz)
+        _spawn_resource(regional_kinds[posmod(regional_index, regional_kinds.size())], rp)
+        _spawn_resource("wood" if regional_index % 2 == 0 else "stone", Vector3(rx - 3.0, ground_y(rx - 3.0, rz + 2.0), rz + 2.0))
+        regional_index += 1
 
 func _make_wolf(parent: Node) -> Node3D:
     var node := Node3D.new()
@@ -4092,6 +4104,8 @@ func _set_quality(value: String, reset_scale := true) -> void:
         for node in get_tree().get_nodes_in_group("veg_chunk"):
             if node is MultiMeshInstance3D and is_instance_valid(node):
                 (node as MultiMeshInstance3D).visibility_range_end = _veg_view_distance()
+        terrain_stream_last_lod = -1
+        _update_terrain_chunk_streaming(player.position if player != null else Vector3.ZERO, true)
     _apply_particle_quality()
 
 func _apply_particle_quality() -> void:
