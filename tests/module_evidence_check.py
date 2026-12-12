@@ -218,13 +218,13 @@ EVIDENCE = {
     "MOD-101": ["file:assets/polyhaven"],
     "MOD-102": ["_spawn_footprint"],
     "MOD-103": ["wind_angle +="],
-    "MOD-104": ["fog_end = 42.0", "fog_depth_begin"],
+    "MOD-104": ["fog_end *= 1.0 - weather_intensity * 0.45", "fog_depth_begin"],  # dynamic storm fog reduction
     "MOD-105": ["var on_ice :="],
     "MOD-106": ["_spawn_ice_crack"],
     "MOD-107": ["hypothermia_tier"],
     "MOD-108": ["wetness > 40.0"],
-    "MOD-109": ["cold_drain *= 1.0 + wetness / 200.0"],
-    "MOD-110": ["cold_drain *= 0.75"],
+    "MOD-109": ["exposure *= 1.0 + wetness / 200.0"],  # temperature exposure refactor
+    "MOD-110": ["exposure *= 0.55"],  # temperature exposure refactor: shelter reduction inside _exposure_factor
     "MOD-111": ["fallen_tree", "Path cleared!"],
     "MOD-112": ["wet_wood", "dry_wood"],
     "MOD-113": ["rockslide_next", "Rockslide!"],

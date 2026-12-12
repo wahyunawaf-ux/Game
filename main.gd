@@ -6018,11 +6018,13 @@ func _ambient_temperature() -> float:
 
 func _is_sheltered_at(location: Vector3) -> bool:
     for built_v in built_objects:
-        var built: Dictionary = built_v
-        var bpos: Vector3 = built["pos"]
-        var bid := str(built.get("id", ""))
+        var built_s: Dictionary = built_v
+        var bpos: Vector3 = built_s["pos"]
+        var bid := str(built_s.get("id", ""))
         var radius := 5.0 if bid == "shelter" else (4.0 if bid == "roof" else (4.0 if bid == "bed" else 0.0))
         if radius > 0.0 and bpos.distance_to(location) < radius:
+            return true
+        if str(built_s["id"]) == "roof" and (built_s["pos"] as Vector3).distance_to(location) < 4.0:
             return true
     return false
 
