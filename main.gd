@@ -1573,6 +1573,7 @@ var terrain_stream_material: StandardMaterial3D
 var terrain_ground_body: StaticBody3D
 var terrain_stream_queue: Array = []
 var terrain_stream_last_center := Vector2i(-9999, -9999)
+var terrain_stream_last_lead_key := -1
 var terrain_stream_last_lod := -1
 var terrain_chunks_built_total := 0
 var terrain_chunks_unloaded_total := 0
@@ -1766,6 +1767,7 @@ func _clear_terrain_chunks() -> void:
     terrain_stream_active.clear()
     terrain_stream_last_center = Vector2i(-9999, -9999)
     terrain_stream_last_lod = -1
+    terrain_stream_last_lead_key = -1
 
 func _build_terrain() -> void:
     _clear_terrain_chunks()
@@ -1782,13 +1784,33 @@ func _build_terrain() -> void:
 func _update_terrain_chunk_streaming(player_pos: Vector3, force := false) -> void:
     if terrain_ground_body == null or world == null:
         return
-    var clamped_x := clampf(player_pos.x, WORLD_MIN_X, WORLD_MAX_X)
-    var clamped_z := clampf(player_pos.z, WORLD_MIN_Z, WORLD_MAX_Z)
+    # Load around current player and preload in movement direction; rendering remains per-client.
+    var stream_pos := player_pos
+    var velocity_dir := Vector3.ZERO
+    if player != null:
+        var horizontal_velocity := Vector3(player_vel.x, 0.0, player_vel.z)
+        var speed := horizontal_velocity.length()
+        if speed > 0.15:
+            velocity_dir = horizontal_velocity.normalized()
+        else:
+            var facing := Vector3(player_facing.x, 0.0, player_facing.z)
+            if facing.length() > 0.05:
+                velocity_dir = facing.normalized()
+        var lead_m := clampf(speed * 1.25, 0.0, CHUNK_SIZE_M * 2.0)
+        if lead_m < CHUNK_SIZE_M * 0.35 and game_state == "playing":
+            lead_m = CHUNK_SIZE_M * 0.35
+        stream_pos += velocity_dir * lead_m
+    var clamped_x := clampf(stream_pos.x, WORLD_MIN_X, WORLD_MAX_X)
+    var clamped_z := clampf(stream_pos.z, WORLD_MIN_Z, WORLD_MAX_Z)
     var center_x := clampi(floori((clamped_x - WORLD_MIN_X) / CHUNK_SIZE_M), 0, _terrain_chunk_cols() - 1)
     var center_z := clampi(floori((clamped_z - WORLD_MIN_Z) / CHUNK_SIZE_M), 0, _terrain_chunk_rows() - 1)
     var center := Vector2i(center_x, center_z)
+    var player_x := clampf(player_pos.x, WORLD_MIN_X, WORLD_MAX_X)
+    var player_z := clampf(player_pos.z, WORLD_MIN_Z, WORLD_MAX_Z)
+    var player_center := Vector2i(clampi(floori((player_x - WORLD_MIN_X) / CHUNK_SIZE_M), 0, _terrain_chunk_cols() - 1), clampi(floori((player_z - WORLD_MIN_Z) / CHUNK_SIZE_M), 0, _terrain_chunk_rows() - 1))
+    var lead_key := (int(velocity_dir.x * 100.0) * 131 + int(velocity_dir.z * 100.0) * 17 + center.x * 7 + center.y) & 0x3fffffff
     var lod_profile: int = _terrain_render_radius_chunks()
-    var rebuild := force or terrain_stream_last_center != center or terrain_stream_last_lod != lod_profile
+    var rebuild := force or terrain_stream_last_center != center or terrain_stream_last_lod != lod_profile or terrain_stream_last_lead_key != lead_key
     if not rebuild:
         return
     var radius := _terrain_render_radius_chunks()
@@ -1807,11 +1829,22 @@ func _update_terrain_chunk_streaming(player_pos: Vector3, force := false) -> voi
                 e["state"] = "Loaded"
                 e["last_used"] = elapsed
                 terrain_stream_active[id] = e
+    # Never leave the player's actual chunk unloaded because preloading shifted the square.
+    var player_id := _terrain_chunk_id(player_center.x, player_center.y)
+    if not wanted.has(player_id):
+        var player_lod := _terrain_chunk_lod_for(player_center.x, player_center.y, center)
+        if player_lod <= 0:
+            player_lod = 3
+        wanted[player_id] = player_lod
+        if not terrain_stream_active.has(player_id) or int(terrain_stream_active[player_id].get("lod", 0)) != player_lod:
+            _build_terrain_chunk(player_center.x, player_center.y, player_lod)
     for id in terrain_stream_active.keys():
         if not wanted.has(str(id)):
             _unload_terrain_chunk(str(id))
     terrain_stream_last_center = center
     terrain_stream_last_lod = lod_profile
+    terrain_stream_last_lead_key = lead_key
+
 func _zone_pos(zone_id: String) -> Vector3:
     for zone_v in zones:
         var zone: Dictionary = zone_v
