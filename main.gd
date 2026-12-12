@@ -175,6 +175,8 @@ var obstacles: Array = []
 var tracers: Array = []
 
 var world: Node3D
+var world_seed := WORLD_SEED
+var world_generator_version := WORLD_GENERATOR_VERSION
 var player: Node3D
 var player_model: Node3D
 var player_arm_left: Node3D
@@ -832,7 +834,7 @@ func _preload_language() -> void:
 func _ready() -> void:
     Engine.max_fps = 60
     Engine.physics_ticks_per_second = 30
-    rng.seed = 20261209
+    rng.seed = world_seed
     _preload_language()
     print("LOAD_ENGINE_READY ", Time.get_ticks_msec(), "ms")
     _init_inventory()
@@ -1850,7 +1852,7 @@ func _update_terrain_chunk_streaming(player_pos: Vector3, force := false) -> voi
     terrain_stream_last_lod = lod_profile
     terrain_stream_last_lead_key = lead_key
     if mp_mode == "client":
-        _rpc_chunk_subscribe.rpc_id(1, terrain_stream_active.keys(), WORLD_GENERATOR_VERSION, WORLD_SEED)
+        _rpc_chunk_subscribe.rpc_id(1, terrain_stream_active.keys(), world_generator_version, world_seed)
     elif mp_mode == "host":
         mp_chunk_subscriptions[multiplayer.get_unique_id()] = terrain_stream_active.keys()
 
@@ -9366,8 +9368,8 @@ func _rpc_chunk_subscribe(chunk_ids: Array, generator_version_check: int = WORLD
     var sender := multiplayer.get_remote_sender_id()
     if sender == -1:
         return
-    if generator_version_check != WORLD_GENERATOR_VERSION or seed_check != WORLD_SEED:
-        print("MP_CHUNK_SYNC mismatch peer=", sender, " generator=", generator_version_check, " seed=", seed_check, " expected_generator=", WORLD_GENERATOR_VERSION, " expected_seed=", WORLD_SEED)
+    if generator_version_check != world_generator_version or seed_check != world_seed:
+        print("MP_CHUNK_SYNC mismatch peer=", sender, " generator=", generator_version_check, " seed=", seed_check, " expected_generator=", world_generator_version, " expected_seed=", world_seed)
     var cleaned: Array[String] = []
     for chunk_id_v in chunk_ids.slice(0, 256):
         cleaned.append(str(chunk_id_v))
@@ -10545,8 +10547,8 @@ func save_game(silent := false) -> bool:
     cfg.set_value("run", "wind_direction", wind_direction)
     cfg.set_value("run", "humidity", humidity)
     cfg.set_value("run", "day_length_seconds", day_length_seconds)
-    cfg.set_value("run", "world_seed", WORLD_SEED)
-    cfg.set_value("run", "generator_version", WORLD_GENERATOR_VERSION)
+    cfg.set_value("run", "world_seed", world_seed)
+    cfg.set_value("run", "generator_version", world_generator_version)
     cfg.set_value("format", "version", 1)
     cfg.set_value("run", "quality", quality)
     var explored_keys: Array[String] = []
