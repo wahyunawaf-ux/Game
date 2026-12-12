@@ -31,6 +31,20 @@ const ZONE_DEFS := [
     {"id": "tower", "name": "Radio Tower", "pos": Vector3(-44.0, 0.0, 44.0), "base_y": 2.2},
 ]
 
+const ZONE_NAMES := {
+    "glade": ["Hunter's Glade", "Hunter's Glade"],
+    "bone_cave": ["Gua Tulang", "Bone Cave"],
+    "nomad": ["Kamp Nomaden", "Nomad Camp"],
+    "meteor": ["Meteorit", "Meteorites"],
+    "tower": ["Menara Radio", "Radio Tower"],
+}
+
+func _zone_name(id: String, fallback := "") -> String:
+    if ZONE_NAMES.has(id):
+        var pair: Array = ZONE_NAMES[id]
+        return str(pair[0] if set_language == "id" else pair[1])
+    return fallback if fallback != "" else id.capitalize()
+
 const MODEL_PATHS := {
     "tree_snow_a": "res://assets/kenney_holiday/Models/GLB format/tree-snow-a.glb",
     "tree_snow_b": "res://assets/kenney_holiday/Models/GLB format/tree-snow-b.glb",
@@ -306,6 +320,7 @@ var perf_elapsed := 0.0
 var perf_total := 0.0
 var perf_frames := 0
 var perf_index := 1
+var perf_good_windows := 0
 var dog: Node3D
 var dog_model: Node3D
 var camera: Camera3D
@@ -339,13 +354,14 @@ var inventory: Dictionary = {}
 var health := 100.0
 const ITEM_WEIGHTS := {"wood": 0.4, "stone": 0.6, "scrap": 0.5, "cloth": 0.2, "raw_meat": 0.5, "cooked_meat": 0.4, "fat": 0.4, "pelt": 0.5, "arrows": 0.1, "ammo": 0.1, "bandage": 0.1, "dirty_water": 0.8, "clean_water": 0.8, "ingot": 0.8, "ore": 0.7, "fish": 0.4, "dried_meat": 0.3, "herb": 0.1, "wet_wood": 0.5}
 const ITEM_DESCS := {"wood": "Firewood and building timber.", "stone": "Heavy rock for tools and structures.", "scrap": "Salvaged metal. Currency at the trading post.", "cloth": "Woven cloth from scavenged gear.", "raw_meat": "Raw meat. Cook it, or risk sickness.", "cooked_meat": "Hot cooked meat. Restores hunger and some health.", "fat": "Renderable fat for cooking and bandages.", "pelt": "Warm fur pelt for coats.", "arrows": "Wooden arrows for the bow.", "ammo": "Rifle cartridges.", "bandage": "Stops bleeding, restores health.", "dirty_water": "Meltwater. Drinkable, may make you sick.", "clean_water": "Purified water. Safe and refreshing.", "ingot": "Smelted iron ingot. Valuable trade good.", "ore": "Iron ore from the meteorites. Smelt at a furnace.", "fish": "Fresh fish. Cook it for a full meal.", "dried_meat": "Preserved meat that never spoils.", "herb": "Medicinal herbs. Cure sickness with bandages and rest.", "recording": "The Bone Cave recording, for the Glade radio.", "wet_wood": "Storm-soaked wood. Dry it at a campfire before crafting."}
+const ITEM_DESCS_ID := {"wood": "Kayu bakar dan material bangunan.", "stone": "Batu berat untuk alat dan bangunan.", "scrap": "Logam bekas. Mata uang di pos dagang.", "cloth": "Kain tenun dari perlengkapan bekas.", "raw_meat": "Daging mentah. Masak dulu atau berisiko sakit.", "cooked_meat": "Daging masak hangat. Mengisi lapar dan sedikit nyawa.", "fat": "Lemak untuk masak dan perban.", "pelt": "Kulit bulu hangat untuk mantel.", "arrows": "Anak panah kayu untuk busur.", "ammo": "Peluru senapan.", "bandage": "Menghentikan pendarahan, memulihkan nyawa.", "dirty_water": "Air salju. Bisa diminum, mungkin bikin sakit.", "clean_water": "Air bersih. Aman dan menyegarkan.", "ingot": "Ingot besi hasil leburan. Barang dagang berharga.", "ore": "Bijih besi dari meteorit. Lebur di tungku.", "fish": "Ikan segar. Masak untuk makanan lengkap.", "dried_meat": "Daging awet yang tidak basi.", "herb": "Herba obat. Sembuhkan sakit dengan perban dan istirahat.", "recording": "Rekaman Gua Tulang untuk radio Glade.", "wet_wood": "Kayu basah badai. Keringkan di api unggun sebelum crafting."}
 const CRAFT_NAMES_ID := {
     "Campfire": "Api Unggun",
     "Brazier": "Brazier Besi",
     "Workbench": "Meja Kerja",
     "Cooking Pot": "Panci Masak",
     "Bed": "Tempat Tidur",
-    "Shelter": "Shelter",
+    "Shelter": "Tempat Perlindungan",
     "Water Purifier": "Penyaring Air",
     "Drying Rack": "Rak Pengering",
     "Furnace": "Tungku",
@@ -386,6 +402,97 @@ func _craft_name(en: String) -> String:
     if set_language != "id":
         return en
     return str(CRAFT_NAMES_ID.get(en, en))
+
+const STATION_NAMES := {
+    "workbench": ["Meja Kerja", "Workbench"],
+    "cooking": ["Panci Masak", "Cooking Pot"],
+    "campfire": ["Api Unggun", "Campfire"],
+    "drying_rack": ["Rak Pengering", "Drying Rack"],
+    "furnace": ["Tungku", "Furnace"],
+    "purifier": ["Penyaring Air", "Water Purifier"],
+}
+
+const SKILL_NAMES := {
+    "survival": ["Bertahan Hidup", "Survival"],
+    "tracker": ["Pelacak", "Tracker"],
+    "builder": ["Pembangun", "Builder"],
+    "marksman": ["Penembak", "Marksman"],
+}
+
+const ACH_NAMES := {
+    "first_ingot": ["Ingot Pertama", "First Ingot"],
+    "first_craft": ["Karya Pertama", "First Craft"],
+    "bounty_hunter": ["Pemburu Bounty", "Bounty Hunter"],
+    "first_trade": ["Transaksi Pertama", "First Trade"],
+    "boss_slayer": ["Pembunuh Bos", "Boss Slayer"],
+    "first_kill": ["Bunuh Pertama", "First Kill"],
+    "explorer": ["Penjelajah Penuh", "Full Explorer"],
+    "wild_friend": ["Sahabat Liar", "Wild Friend"],
+    "perfect_catch": ["Tangkapan Sempurna", "Perfect Catch"],
+    "survived_3_days": ["Tiga Hari", "Three Days"],
+    "first_storm": ["Penyintas Badai", "Storm Survivor"],
+}
+
+const TINT_NAMES := {
+    0: ["Merah Karat", "Rust Red"],
+    1: ["Teal Gletser", "Glacier Teal"],
+    2: ["Emas Sinyal", "Signal Gold"],
+    3: ["Violet", "Violet"],
+}
+
+const CODEX_NAMES := {
+    "ingot": ["Ingot Besi", "Iron Ingot"],
+    "blueprint": ["Blueprint Tungku", "Furnace Blueprint"],
+    "boss_down": ["Meteor Horror dikalahkan", "Meteor Horror defeated"],
+    "boss": ["Meteor Horror terbangun", "Meteor Horror awakened"],
+    "fox_friend": ["Rubah pendamping dijinakkan", "Fox companion tamed"],
+    "storm": ["Badai Salju", "Snowstorm"],
+}
+
+const CHAR_CLASSES := {
+    0: ["Pengintai", "Scout"],
+    1: ["Medis", "Medic"],
+    2: ["Pembangun", "Builder"],
+    3: ["Pelacak", "Tracker"],
+}
+
+func _class_name(idx: int) -> String:
+    var pair: Array = CHAR_CLASSES.get(posmod(idx, 4), ["?", "?"])
+    return str(pair[0] if set_language == "id" else pair[1])
+
+func _codex_name(key: String, fallback := "") -> String:
+    if CODEX_NAMES.has(key):
+        var pair: Array = CODEX_NAMES[key]
+        return str(pair[0] if set_language == "id" else pair[1])
+    if key.begins_with("zone_"):
+        var zid := key.substr(5)
+        return _zone_name(zid) + (" ditemukan" if set_language == "id" else " discovered")
+    return fallback if fallback != "" else key.capitalize()
+
+func _station_name(key: String) -> String:
+    if STATION_NAMES.has(key):
+        var pair: Array = STATION_NAMES[key]
+        return str(pair[0] if set_language == "id" else pair[1])
+    return key.capitalize()
+
+func _skill_name(key: String) -> String:
+    var pair: Array = SKILL_NAMES.get(key, [key.capitalize(), key.capitalize()])
+    return str(pair[0] if set_language == "id" else pair[1])
+
+func _ach_name(aid: String, fallback := "") -> String:
+    if ACH_NAMES.has(aid):
+        var pair: Array = ACH_NAMES[aid]
+        return str(pair[0] if set_language == "id" else pair[1])
+    return fallback if fallback != "" else aid.capitalize()
+
+func _tint_name(idx: int) -> String:
+    var pair: Array = TINT_NAMES.get(posmod(idx, 4), ["?", "?"])
+    return str(pair[0] if set_language == "id" else pair[1])
+
+func _item_desc(key: String) -> String:
+    if set_language == "id":
+        return str(ITEM_DESCS_ID.get(key, "Barang bertahan hidup yang berguna."))
+    return str(ITEM_DESCS.get(key, "A useful survival item."))
 
 const ITEM_NAMES := {
     "wood": ["Kayu", "Wood"], "stone": ["Batu", "Stone"], "scrap": ["Scrap", "Scrap"],
@@ -478,6 +585,7 @@ var player_facing := Vector3(0.0, 0.0, -1.0)
 var quality := "medium"
 var last_hud_text := ""
 var message_timer := 0.0
+var last_notice_raw := ""
 var panel_mode := "menu"
 
 var ui_layer: CanvasLayer
@@ -557,42 +665,72 @@ void fragment() {
 
 func _build_world_steps() -> void:
     var steps: Array = [
-        [_tr("load_terrain"), func() -> void: _build_terrain()],
-        [_tr("load_scenery"), func() -> void: _build_scenery()],
-        [_tr("load_zones"), func() -> void: _build_zones()],
-        [_tr("load_world_events"), func() -> void: _build_world_events()],
-        [_tr("load_resources"), func() -> void: _build_resources()],
-        [_tr("load_characters"), func() -> void: _build_enemies()],
-        [_tr("load_characters"), func() -> void: _build_wildlife()],
-        [_tr("load_characters"), func() -> void: _create_player()],
-        [_tr("load_characters"), func() -> void: _create_dog()],
-        [_tr("load_ui"), func() -> void: _create_snowfall()],
-        [_tr("load_ui"), func() -> void: _create_ui()],
-        [_tr("load_ui"), func() -> void: _apply_safe_area()],
-        [_tr("load_ui"), func() -> void: _build_post_layers()],
-        [_tr("load_audio"), func() -> void: _create_audio_player()],
-        [_tr("load_audio"), func() -> void: _create_music()],
-        [_tr("load_audio"), func() -> void: _mp_setup_signals()],
-        [_tr("load_shadows"), func() -> void: _optimize_shadows()],
+        [_tr("load_terrain"), func() -> void: _build_terrain(), 500],
+        [_tr("load_scenery"), func() -> void: _build_scenery(), 55],
+        [_tr("load_zones"), func() -> void: _build_zones(), 20],
+        [_tr("load_world_events"), func() -> void: _build_world_events(), 2],
+        [_tr("load_resources"), func() -> void: _build_resources(), 10],
+        [_tr("load_characters"), func() -> void: _build_enemies(), 85],
+        [_tr("load_characters"), func() -> void: _build_wildlife(), 20],
+        [_tr("load_characters"), func() -> void: _create_player(), 340],
+        [_tr("load_characters"), func() -> void: _create_dog(), 340],
+        [_tr("load_ui"), func() -> void: _create_snowfall(), 1],
+        [_tr("load_ui"), func() -> void: _create_ui(), 120],
+        [_tr("load_ui"), func() -> void: _apply_safe_area(), 1],
+        [_tr("load_ui"), func() -> void: _build_post_layers(), 20],
+        [_tr("load_audio"), func() -> void: _create_audio_player(), 1],
+        [_tr("load_audio"), func() -> void: _create_music(), 135],
+        [_tr("load_audio"), func() -> void: _mp_setup_signals(), 1],
+        [_tr("load_shadows"), func() -> void: _optimize_shadows(), 5],
+        [_tr("load_menus"), func() -> void: _finish_loading_state(), 45],
     ]
-    var total := steps.size()
-    for i in range(total):
+    var total_weight := 0
+    for step_v in steps:
+        total_weight += int((step_v as Array)[2])
+    var done_weight := 0
+    for i in range(steps.size()):
         if loading_abort:
             if loading_phase_label != null:
                 loading_phase_label.text = _tr("load_aborted")
             return
-        loading_phase_label.text = str(steps[i][0])
-        loading_bar.value = float(i) / float(total) * 100.0
+        var step: Array = steps[i]
+        loading_phase_label.text = str(step[0])
+        loading_bar.value = minf(99.0, float(done_weight) / float(total_weight) * 100.0)
         var step_start := Time.get_ticks_msec()
-        (steps[i][1] as Callable).call()
-        print("LOAD_STEP ", steps[i][0], " ", Time.get_ticks_msec() - step_start, "ms")
-        loading_bar.value = float(i + 1) / float(total) * 100.0
+        (step[1] as Callable).call()
+        var step_ms := Time.get_ticks_msec() - step_start
+        print("LOAD_STEP ", step[0], " ", step_ms, "ms")
+        done_weight += int(step[2])
+        loading_bar.value = minf(100.0, float(done_weight) / float(total_weight) * 100.0)
+        var frame_start := Time.get_ticks_msec()
         await get_tree().process_frame
+        var frame_ms := Time.get_ticks_msec() - frame_start
+        if frame_ms > 120:
+            print("LOAD_FRAME ", i, " ", frame_ms, "ms")
+    print("LOAD_TOTAL ", Time.get_ticks_msec(), "ms weights=", total_weight)
+    if loading_phase_label != null:
+        loading_phase_label.text = _tr("load_ready")
+
+func _finish_loading_state() -> void:
+    _load_settings()
+    _setup_audio_buses()
+    _apply_audio_volumes()
+    _reset_run()
+    _apply_language_live()
+
+func _preload_language() -> void:
+    var cfg := ConfigFile.new()
+    if cfg.load("user://settings.cfg") == OK:
+        var lang := str(cfg.get_value("settings", "language", set_language))
+        if lang in ["id", "en"]:
+            set_language = lang
 
 func _ready() -> void:
-    Engine.max_fps = 30
+    Engine.max_fps = 60
     Engine.physics_ticks_per_second = 30
     rng.seed = 20261209
+    _preload_language()
+    print("LOAD_ENGINE_READY ", Time.get_ticks_msec(), "ms")
     _init_inventory()
     _init_zones()
     _create_environment()
@@ -603,11 +741,8 @@ func _ready() -> void:
     _show_loading_overlay()
     await _build_world_steps()
     _hide_loading_overlay()
-    _load_settings()
-    _setup_audio_buses()
-    _apply_audio_volumes()
-    _reset_run()
-    _set_quality("low" if OS.has_feature("android") else "medium")
+    Engine.max_fps = 30
+    print("LOAD_MENU_READY ", Time.get_ticks_msec(), "ms")
     game_state = "menu"
     flow_state = "menu"
     var cli_args := OS.get_cmdline_user_args()
@@ -1383,11 +1518,44 @@ func _build_terrain() -> void:
     mat.texture_repeat = 1
     mat.roughness = 0.94
     mesh.surface_set_material(0, mat)
-    var terrain := MeshInstance3D.new()
-    terrain.material_override = mat
-    terrain.name = "SnowTerrain"
-    terrain.mesh = mesh
-    world.add_child(terrain)
+    var arrays := mesh.surface_get_arrays(0)
+    var t_verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+    var t_normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+    var t_colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+    var t_uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+    var t_cells: Dictionary = {}
+    var t_count := t_verts.size() / 3
+    for tri in range(t_count):
+        var center := (t_verts[tri * 3] + t_verts[tri * 3 + 1] + t_verts[tri * 3 + 2]) / 3.0
+        var ckey := Vector2i(floori(center.x / 44.0), floori(center.z / 44.0))
+        if not t_cells.has(ckey):
+            t_cells[ckey] = {"v": [], "n": [], "c": [], "u": []}
+        var cell: Dictionary = t_cells[ckey]
+        var cv: Array = cell["v"]
+        var cn: Array = cell["n"]
+        var cc: Array = cell["c"]
+        var cu: Array = cell["u"]
+        for k in range(3):
+            cv.append(t_verts[tri * 3 + k])
+            cn.append(t_normals[tri * 3 + k])
+            cc.append(t_colors[tri * 3 + k])
+            cu.append(t_uvs[tri * 3 + k])
+    for tkey_v in t_cells.keys():
+        var tkey: Vector2i = tkey_v
+        var tcell: Dictionary = t_cells[tkey]
+        var carr: Array = []
+        carr.resize(Mesh.ARRAY_MAX)
+        carr[Mesh.ARRAY_VERTEX] = PackedVector3Array(tcell["v"])
+        carr[Mesh.ARRAY_NORMAL] = PackedVector3Array(tcell["n"])
+        carr[Mesh.ARRAY_COLOR] = PackedColorArray(tcell["c"])
+        carr[Mesh.ARRAY_TEX_UV] = PackedVector2Array(tcell["u"])
+        var cmesh := ArrayMesh.new()
+        cmesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, carr)
+        cmesh.surface_set_material(0, mat)
+        var terrain := MeshInstance3D.new()
+        terrain.name = "SnowTerrain_%d_%d" % [tkey.x, tkey.y]
+        terrain.mesh = cmesh
+        world.add_child(terrain)
     var ground_body := StaticBody3D.new()
     ground_body.name = "GroundPhysics"
     var ground_shape := CollisionShape3D.new()
@@ -1424,8 +1592,8 @@ func _remove_obstacle_at(pos: Vector3) -> void:
         if (ob["pos"] as Vector3).distance_to(pos) < 0.5:
             obstacles.erase(ob_v)
 
-func _add_obstacle(pos: Vector3, radius: float) -> void:
-    obstacles.append({"pos": pos, "radius": radius})
+func _add_obstacle(pos: Vector3, radius: float, dynamic := false) -> void:
+    obstacles.append({"pos": pos, "radius": radius, "dynamic": dynamic})
 
 func _is_clear_spot(pos: Vector3, min_zone_distance := 5.0) -> bool:
     for zone_v in zones:
@@ -1473,6 +1641,7 @@ func _build_scatter_multimeshes(scatter: Dictionary) -> void:
     cyl_mesh.bottom_radius = 1.0
     cyl_mesh.height = 1.0
     cyl_mesh.radial_segments = 10
+    cyl_mesh.rings = 0
     var sph_mesh := SphereMesh.new()
     sph_mesh.radius = 1.0
     sph_mesh.height = 2.0
@@ -1553,37 +1722,12 @@ func _build_simple_multimesh(mesh: Mesh, transforms: Array, colors: Array, node_
 func _build_pine_multimeshes(trees: Array) -> void:
     if trees.is_empty():
         return
-    var trunk_mesh := CylinderMesh.new()
-    trunk_mesh.top_radius = 0.07
-    trunk_mesh.bottom_radius = 0.11
-    trunk_mesh.height = 0.75
-    trunk_mesh.radial_segments = 8
-    var cone_mesh := CylinderMesh.new()
-    cone_mesh.top_radius = 0.0
-    cone_mesh.bottom_radius = 1.0
-    cone_mesh.height = 1.0
-    cone_mesh.radial_segments = 10
-    var snow_mesh := CylinderMesh.new()
-    snow_mesh.top_radius = 0.72
-    snow_mesh.bottom_radius = 0.80
-    snow_mesh.height = 0.07
-    snow_mesh.radial_segments = 10
-    var trunk_mat := StandardMaterial3D.new()
-    trunk_mat.albedo_color = Color(0.34, 0.24, 0.17)
-    trunk_mat.roughness = 0.95
-    trunk_mesh.material = trunk_mat
-    var cone_mat := StandardMaterial3D.new()
-    cone_mat.vertex_color_use_as_albedo = true
-    cone_mat.roughness = 0.92
-    cone_mesh.material = cone_mat
-    var snow_mat := StandardMaterial3D.new()
-    snow_mat.vertex_color_use_as_albedo = true
-    snow_mat.roughness = 0.9
-    snow_mesh.material = snow_mat
-    var part_data: Dictionary = {"trunk": [], "cone": [], "snow": []}
-    var part_colors: Dictionary = {"trunk": [], "cone": [], "snow": []}
-    var pine_dark := Color(0.16, 0.26, 0.28)
-    var pine_mid := Color(0.22, 0.32, 0.32)
+    var pine_a := _pine_merged_mesh(false)
+    var pine_b := _pine_merged_mesh(true)
+    var pine_dead := _pine_dead_mesh()
+    var variant_a: Array = []
+    var variant_b: Array = []
+    var dead_list: Array = []
     for entry_v in trees:
         var e: Dictionary = entry_v
         var pos: Vector3 = e["pos"]
@@ -1594,53 +1738,136 @@ func _build_pine_multimeshes(trees: Array) -> void:
         base_b = base_b.scaled(Vector3.ONE * s)
         var base := Transform3D(base_b, pos)
         if bool(e.get("dead", false)):
-            part_data["trunk"].append(base * Transform3D(Basis().scaled(Vector3(1.0, 1.9, 1.0)), Vector3(0.0, 0.62, 0.0)))
-            part_colors["trunk"].append(Color(1.05, 1.0, 0.95))
-            part_data["cone"].append(base * Transform3D(Basis().scaled(Vector3(0.09, 0.75, 0.09)), Vector3(0.10, 3.05, 0.0)))
-            part_colors["cone"].append(Color(0.30, 0.24, 0.18))
-            part_data["cone"].append(base * Transform3D(Basis(Vector3(0.0, 0.0, 1.0), 0.75).scaled(Vector3(0.06, 0.55, 0.06)), Vector3(0.22, 2.25, 0.0)))
-            part_colors["cone"].append(Color(0.30, 0.24, 0.18))
-            part_data["cone"].append(base * Transform3D(Basis(Vector3(0.0, 0.0, 1.0), -0.65).scaled(Vector3(0.05, 0.45, 0.05)), Vector3(-0.18, 2.5, 0.05)))
-            part_colors["cone"].append(Color(0.30, 0.24, 0.18))
+            dead_list.append(base)
+        elif rng.randf() < 0.5:
+            variant_a.append(base)
+        else:
+            variant_b.append(base)
+    var groups: Array = [[pine_a, variant_a, "PineA"], [pine_b, variant_b, "PineB"], [pine_dead, dead_list, "PineDead"]]
+    for group_v in groups:
+        var g: Array = group_v
+        var mesh: Mesh = g[0]
+        var xs: Array = g[1]
+        if xs.is_empty():
             continue
-        part_data["trunk"].append(base * Transform3D(Basis(), Vector3(0.0, 0.36, 0.0)))
-        part_colors["trunk"].append(Color(1.0, 1.0, 1.0))
-        var swap := rng.randf() < 0.5
-        var tiers := 7
-        for i in range(tiers):
-            var tf := float(i) / float(tiers - 1)
-            var radius := 0.85 * (1.0 - tf * 0.72)
-            var y := 0.80 + float(i) * (2.1 / float(tiers))
-            var tier_col := (pine_mid if swap else pine_dark) if i % 2 == 0 else (pine_dark if swap else pine_mid)
-            var cone_local := Transform3D(Basis().scaled(Vector3(radius, 0.55, radius)), Vector3(0.0, y, 0.0))
-            part_data["cone"].append(base * cone_local)
-            part_colors["cone"].append(tier_col)
-            var snow_local := Transform3D(Basis().scaled(Vector3(radius, 1.0, radius)), Vector3(0.0, y + 0.12, 0.0))
-            part_data["snow"].append(base * snow_local)
-            part_colors["snow"].append(Color(0.90, 0.94, 0.98))
-        var top_local := Transform3D(Basis().scaled(Vector3(0.16, 0.5, 0.16)), Vector3(0.0, 3.15, 0.0))
-        part_data["cone"].append(base * top_local)
-        part_colors["cone"].append(Color(0.96, 0.98, 1.0))
-        var top_snow_local := Transform3D(Basis().scaled(Vector3(0.13, 1.0, 0.13)), Vector3(0.0, 3.30, 0.0))
-        part_data["snow"].append(base * top_snow_local)
-        part_colors["snow"].append(Color(0.96, 0.98, 1.0))
-    var meshes: Dictionary = {"trunk": trunk_mesh, "cone": cone_mesh, "snow": snow_mesh}
-    for part_v in ["trunk", "cone", "snow"]:
-        var xs: Array = part_data[part_v]
-        var cs: Array = part_colors[part_v]
-        var mm := MultiMesh.new()
-        mm.transform_format = MultiMesh.TRANSFORM_3D
-        mm.use_colors = true
-        mm.mesh = meshes[part_v]
-        mm.instance_count = xs.size()
-        for i in range(xs.size()):
-            mm.set_instance_transform(i, xs[i])
-            mm.set_instance_color(i, cs[i])
-        var mmi := MultiMeshInstance3D.new()
-        mmi.name = "PineMultimesh_" + part_v
-        mmi.multimesh = mm
-        mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-        world.add_child(mmi)
+        var chunks := _group_instance_indices(xs, 48.0)
+        for key_v in chunks.keys():
+            var idxs: Array = chunks[key_v]
+            var key: Vector2i = key_v
+            var mm := MultiMesh.new()
+            mm.transform_format = MultiMesh.TRANSFORM_3D
+            mm.mesh = mesh
+            mm.instance_count = idxs.size()
+            for j in range(idxs.size()):
+                mm.set_instance_transform(j, xs[idxs[j]])
+            var mmi := MultiMeshInstance3D.new()
+            mmi.name = "%s_%d_%d" % [g[2], key.x, key.y]
+            mmi.multimesh = mm
+            mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+            _apply_veg_chunk_range(mmi)
+            world.add_child(mmi)
+
+func _append_mesh_colored(st: SurfaceTool, mesh: Mesh, xform: Transform3D, color: Color) -> void:
+    var arrays := mesh.surface_get_arrays(0)
+    var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+    var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+    var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+    var nmat := xform.basis.inverse().transposed()
+    if indices.is_empty():
+        for i in range(verts.size()):
+            st.set_color(color)
+            st.set_normal((nmat * normals[i]).normalized())
+            st.add_vertex(xform * verts[i])
+    else:
+        for idx in indices:
+            st.set_color(color)
+            st.set_normal((nmat * normals[idx]).normalized())
+            st.add_vertex(xform * verts[idx])
+
+func _pine_merged_mesh(swap: bool) -> ArrayMesh:
+    var trunk := CylinderMesh.new()
+    trunk.top_radius = 0.07
+    trunk.bottom_radius = 0.11
+    trunk.height = 0.75
+    trunk.radial_segments = 8
+    trunk.rings = 0
+    var cone := CylinderMesh.new()
+    cone.top_radius = 0.0
+    cone.bottom_radius = 1.0
+    cone.height = 1.0
+    cone.radial_segments = 10
+    cone.rings = 0
+    var snow := CylinderMesh.new()
+    snow.top_radius = 0.72
+    snow.bottom_radius = 0.80
+    snow.height = 0.07
+    snow.radial_segments = 10
+    snow.rings = 0
+    var pine_dark := Color(0.16, 0.26, 0.28)
+    var pine_mid := Color(0.22, 0.32, 0.32)
+    var st := SurfaceTool.new()
+    st.begin(Mesh.PRIMITIVE_TRIANGLES)
+    _append_mesh_colored(st, trunk, Transform3D(Basis(), Vector3(0.0, 0.36, 0.0)), Color(0.34, 0.24, 0.17))
+    var tiers := 7
+    for i in range(tiers):
+        var tf := float(i) / float(tiers - 1)
+        var radius := 0.85 * (1.0 - tf * 0.72)
+        var y := 0.80 + float(i) * (2.1 / float(tiers))
+        var tier_col := (pine_mid if swap else pine_dark) if i % 2 == 0 else (pine_dark if swap else pine_mid)
+        _append_mesh_colored(st, cone, Transform3D(Basis().scaled(Vector3(radius, 0.55, radius)), Vector3(0.0, y, 0.0)), tier_col)
+        _append_mesh_colored(st, snow, Transform3D(Basis().scaled(Vector3(radius, 1.0, radius)), Vector3(0.0, y + 0.12, 0.0)), Color(0.90, 0.94, 0.98))
+    _append_mesh_colored(st, cone, Transform3D(Basis().scaled(Vector3(0.16, 0.5, 0.16)), Vector3(0.0, 3.15, 0.0)), Color(0.96, 0.98, 1.0))
+    _append_mesh_colored(st, snow, Transform3D(Basis().scaled(Vector3(0.13, 1.0, 0.13)), Vector3(0.0, 3.30, 0.0)), Color(0.96, 0.98, 1.0))
+    var mat := StandardMaterial3D.new()
+    mat.vertex_color_use_as_albedo = true
+    mat.roughness = 0.93
+    var arr := st.commit()
+    arr.surface_set_material(0, mat)
+    return arr
+
+func _pine_dead_mesh() -> ArrayMesh:
+    var trunk := CylinderMesh.new()
+    trunk.top_radius = 0.07
+    trunk.bottom_radius = 0.11
+    trunk.height = 0.75
+    trunk.radial_segments = 8
+    trunk.rings = 0
+    var cone := CylinderMesh.new()
+    cone.top_radius = 0.0
+    cone.bottom_radius = 1.0
+    cone.height = 1.0
+    cone.radial_segments = 8
+    cone.rings = 0
+    var st := SurfaceTool.new()
+    st.begin(Mesh.PRIMITIVE_TRIANGLES)
+    _append_mesh_colored(st, trunk, Transform3D(Basis().scaled(Vector3(1.0, 1.9, 1.0)), Vector3(0.0, 0.62, 0.0)), Color(0.36, 0.25, 0.17))
+    _append_mesh_colored(st, cone, Transform3D(Basis().scaled(Vector3(0.09, 0.75, 0.09)), Vector3(0.10, 3.05, 0.0)), Color(0.30, 0.24, 0.18))
+    _append_mesh_colored(st, cone, Transform3D(Basis(Vector3(0.0, 0.0, 1.0), 0.75).scaled(Vector3(0.06, 0.55, 0.06)), Vector3(0.22, 2.25, 0.0)), Color(0.30, 0.24, 0.18))
+    _append_mesh_colored(st, cone, Transform3D(Basis(Vector3(0.0, 0.0, 1.0), -0.65).scaled(Vector3(0.05, 0.45, 0.05)), Vector3(-0.18, 2.5, 0.05)), Color(0.30, 0.24, 0.18))
+    var mat := StandardMaterial3D.new()
+    mat.vertex_color_use_as_albedo = true
+    mat.roughness = 0.95
+    var arr := st.commit()
+    arr.surface_set_material(0, mat)
+    return arr
+
+func _group_instance_indices(transforms: Array, chunk_size := 32.0) -> Dictionary:
+    var chunks: Dictionary = {}
+    for i in range(transforms.size()):
+        var origin: Vector3 = (transforms[i] as Transform3D).origin
+        var key := Vector2i(floori(origin.x / chunk_size), floori(origin.z / chunk_size))
+        if not chunks.has(key):
+            chunks[key] = []
+        (chunks[key] as Array).append(i)
+    return chunks
+
+func _veg_view_distance() -> float:
+    return float({"low": 92.0, "medium": 112.0, "high": 135.0}.get(quality, 112.0))
+
+func _apply_veg_chunk_range(mmi: MultiMeshInstance3D) -> void:
+    mmi.add_to_group("veg_chunk")
+    mmi.visibility_range_end = _veg_view_distance()
+    mmi.visibility_range_end_margin = 10.0
 
 func _build_scenery() -> void:
     var pine_data: Array = []
@@ -2647,7 +2874,7 @@ func _update_wildlife(delta: float) -> void:
             if stolen != "":
                 inventory[stolen] = _item_count(stolen) - 1
                 w["steal_cd"] = elapsed + 30.0
-                notify("A fox snatched your %s!" % stolen.capitalize())
+                notify("A fox snatched your %s!" % _item_label(stolen))
                 _play_tone(980.0, 0.12)
                 _update_hud(true)
         w["pos"] = wpos
@@ -3133,7 +3360,7 @@ func _create_ui() -> void:
     mm_style.set_corner_radius_all(10)
     minimap_panel.add_theme_stylebox_override("panel", mm_style)
     ui_layer.add_child(minimap_panel)
-    var map_label := _make_label(minimap_panel, "MAP", Vector2(58.0, 4.0), Vector2(48.0, 20.0), 13, COL_PANEL)
+    var map_label := _make_label(minimap_panel, _tr("hud_map_label"), Vector2(58.0, 4.0), Vector2(48.0, 20.0), 13, COL_PANEL)
     map_label.visible = false
     minimap_viewport = SubViewport.new()
     minimap_viewport.size = Vector2i(116, 96)
@@ -3355,15 +3582,36 @@ func _create_ui() -> void:
     overlay_body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     overlay_body.custom_minimum_size = Vector2(364.0, 72.0)
     overlay_vbox.add_child(overlay_body)
-    overlay_resume_button = _make_button("Resume", overlay_vbox, Vector2(364.0, 48.0))
+    overlay_resume_button = _make_button(_tr("resume"), overlay_vbox, Vector2(364.0, 48.0))
     overlay_resume_button.pressed.connect(resume_game)
-    overlay_restart_button = _make_button("Restart", overlay_vbox, Vector2(364.0, 48.0))
+    overlay_restart_button = _make_button(_tr("restart"), overlay_vbox, Vector2(364.0, 48.0))
     overlay_restart_button.pressed.connect(restart_run)
     _create_hud_redesign()
     _create_flow_ui()
     _create_worldmap_ui()
 
 func _reset_run() -> void:
+    var kept_obstacles: Array = []
+    for ob_v in obstacles:
+        if not bool((ob_v as Dictionary).get("dynamic", false)):
+            kept_obstacles.append(ob_v)
+    obstacles = kept_obstacles
+    for fp_v in dyn_footprints:
+        var fp_old: Node = (fp_v as Dictionary).get("node")
+        if is_instance_valid(fp_old):
+            fp_old.queue_free()
+    dyn_footprints.clear()
+    for tr_v in tracers:
+        var tr_old: Node = (tr_v as Dictionary).get("node")
+        if is_instance_valid(tr_old):
+            tr_old.queue_free()
+    tracers.clear()
+    for sb_v in snowballs:
+        var sb_old: Node = (sb_v as Dictionary).get("node")
+        if is_instance_valid(sb_old):
+            sb_old.queue_free()
+    snowballs.clear()
+    producers.clear()
     _init_inventory()
     health = 100.0
     hunger = 82.0
@@ -3475,16 +3723,31 @@ func resume_game() -> void:
         game_state = "playing"
     overlay.visible = false
 
-func _set_quality(value: String) -> void:
+func _set_quality(value: String, reset_scale := true) -> void:
+    if not value in ["low", "medium", "high"]:
+        value = "medium"
     quality = value
+    perf_index = ["low", "medium", "high"].find(quality)
     if camera != null:
-        camera.far = 150.0 if quality == "low" else 260.0
-    render_scale = 0.75 if quality == "low" else 1.0
+        camera.far = 150.0 if quality == "low" else (220.0 if quality == "medium" else 260.0)
+    if reset_scale:
+        render_scale = 0.75 if quality == "low" else 1.0
     _apply_render_scale()
     if sun != null:
         sun.shadow_enabled = quality != "low"
+        sun.directional_shadow_max_distance = 40.0 if quality == "low" else (55.0 if quality == "medium" else 75.0)
     if environment != null:
         environment.glow_enabled = quality != "low"
+    RenderingServer.directional_shadow_atlas_set_size(1024 if quality == "low" else (2048 if quality == "medium" else 4096), false)
+    if is_inside_tree():
+        for node in get_tree().get_nodes_in_group("veg_chunk"):
+            if node is MultiMeshInstance3D and is_instance_valid(node):
+                (node as MultiMeshInstance3D).visibility_range_end = _veg_view_distance()
+    _apply_particle_quality()
+
+func _apply_particle_quality() -> void:
+    if snow_particles != null:
+        snow_particles.amount = {"low": 55, "medium": 90, "high": 130}.get(quality, 90)
 
 func _apply_render_scale() -> void:
     var vp_root := get_viewport()
@@ -3573,8 +3836,10 @@ func _gain_xp(amount: int) -> void:
 
 func notify(text: String) -> void:
     var important := text.contains("!") or text.contains("Achievement") or text.contains("Locked") or text.contains("WARNING")
+    var shown := _localize_notice(text)
+    last_notice_raw = text
     if message_label != null:
-        message_label.text = text
+        message_label.text = shown
         message_label.add_theme_color_override("font_color", Color(1.0, 0.75, 0.55) if important else COL_TEXT)
     message_timer = 5.2 if important else 3.2
 
@@ -3773,7 +4038,7 @@ func _process_craft_queue() -> void:
         _apply_craft_effect(done_id)
         _gain_xp(12)
         _play_tone(520.0, 0.14)
-        notify("Crafted: " + done_id.capitalize())
+        notify("Crafted: " + _item_label(done_id))
         _unlock_achievement("first_craft", "First Craft")
         _check_quests()
         _update_hud(true)
@@ -3867,7 +4132,7 @@ func _merchant_buy(item: String) -> bool:
     inventory["scrap"] = _item_count("scrap") - price
     _add_item(item, 1)
     _unlock_achievement("first_trade", "First Trade")
-    notify("Bought %s for %d scrap." % [item.capitalize(), price])
+    notify("Bought %s for %d scrap." % [_item_label(item), price])
     _update_hud(true)
     if panel.visible:
         refresh_panel()
@@ -3885,7 +4150,7 @@ func _merchant_sell(item: String) -> bool:
     inventory[item] = _item_count(item) - 1
     _add_item("scrap", gain)
     _unlock_achievement("first_trade", "First Trade")
-    notify("Sold %s for %d scrap." % [item.capitalize(), gain])
+    notify("Sold %s for %d scrap." % [_item_label(item), gain])
     _update_hud(true)
     if panel.visible:
         refresh_panel()
@@ -3928,13 +4193,13 @@ func _chest_withdraw_all() -> void:
 func _codex_add(key: String, label: String) -> void:
     if not codex.has(key):
         codex[key] = label
-        notify("Codex discovered: " + label)
+        notify(_tr("notice_codex") % _codex_name(key, label))
 
 func _unlock_achievement(aid: String, title: String) -> void:
     if achievements_done.has(aid):
         return
     achievements_done[aid] = true
-    notify("Achievement unlocked: " + title)
+    notify(_tr("notice_ach") % _ach_name(aid, title))
     _play_tone(990.0, 0.18)
 
 func _player_died() -> void:
@@ -4019,6 +4284,7 @@ func _save_settings() -> void:
     cfg.set_value("settings", "dynamic_music", set_dynamic_music)
     cfg.set_value("settings", "tips_enabled", set_tips_enabled)
     cfg.set_value("settings", "autosave_enabled", set_autosave_enabled)
+    cfg.set_value("settings", "quality", quality)
     cfg.set_value("settings", "seen_intro", seen_intro)
     var seen_list: Array = []
     for ck in cutscene_seen.keys():
@@ -4045,6 +4311,7 @@ func _load_settings() -> void:
     set_tips_enabled = bool(cfg.get_value("settings", "tips_enabled", true))
     set_autosave_enabled = bool(cfg.get_value("settings", "autosave_enabled", true))
     seen_intro = bool(cfg.get_value("settings", "seen_intro", false))
+    _set_quality(str(cfg.get_value("settings", "quality", "low" if OS.has_feature("android") else "medium")))
     cutscene_seen.clear()
     for ck2 in (cfg.get_value("settings", "cutscenes_seen", []) as Array):
         cutscene_seen[str(ck2)] = true
@@ -4064,7 +4331,7 @@ func craft_item(recipe_id: String) -> bool:
             return false
         var bp := str(recipe.get("requires_blueprint", ""))
         if bp != "" and not bool(blueprints.get(bp, false)):
-            notify("Need the %s blueprint (search the Meteorites)." % bp.capitalize())
+            notify("Need the %s blueprint (search the Meteorites)." % _craft_name(bp.capitalize()))
             return false
         var station := str(recipe.get("station", ""))
         if station != "" and not _near_station(station):
@@ -4077,7 +4344,7 @@ func craft_item(recipe_id: String) -> bool:
         var craft_time := float(recipe.get("time", 0.0))
         if craft_time > 0.0:
             craft_queue.append({"id": recipe_id, "finish": elapsed + craft_time})
-            notify("Crafting queued: " + str(recipe["name"]))
+            notify("Crafting queued: " + _craft_name(str(recipe["name"])))
             _play_tone(520.0, 0.14)
             _update_hud(true)
             if panel.visible:
@@ -4086,7 +4353,7 @@ func craft_item(recipe_id: String) -> bool:
         _apply_craft_effect(recipe_id)
         _gain_xp(12)
         _play_tone(520.0, 0.14)
-        notify("Crafted: " + str(recipe["name"]))
+        notify("Crafted: " + _craft_name(str(recipe["name"])))
         _unlock_achievement("first_craft", "First Craft")
         _check_quests()
         _update_hud(true)
@@ -4166,7 +4433,7 @@ func _spawn_built_object(build_id: String, pos: Vector3, rot_y: float, add_to_li
             for sx3 in [-0.5, 0.0, 0.5]:
                 add_cone(sprouts, 0.12, 0.4, Vector3(sx3, 0.2, 0.0), Color(0.35, 0.55, 0.28))
             producers.append({"kind": "farm", "pos": ground, "stage": 0, "next": elapsed + 45.0, "sprouts": sprouts})
-            _add_obstacle(ground, 0.9)
+            _add_obstacle(ground, 0.9, true)
         "fish_trap":
             node = Node3D.new()
             node.position = ground
@@ -4213,7 +4480,7 @@ func _spawn_built_object(build_id: String, pos: Vector3, rot_y: float, add_to_li
             door_pivot.position = Vector3(-0.55, 0.0, 0.0)
             node.add_child(door_pivot)
             add_box(door_pivot, Vector3(1.1, 1.9, 0.08), Vector3(0.55, 0.95, 0.0), Color(0.42, 0.31, 0.20))
-            _add_obstacle(ground, 0.9)
+            _add_obstacle(ground, 0.9, true)
         "spike_trap":
             node = Node3D.new()
             node.position = ground
@@ -4243,7 +4510,7 @@ func _spawn_built_object(build_id: String, pos: Vector3, rot_y: float, add_to_li
             add_box(node, Vector3(2.2, 0.18, 0.22), Vector3(0.0, 1.15, 0.05), Color(0.30, 0.21, 0.14), Vector3(0.0, 0.0, 0.12))
             add_box(node, Vector3(2.2, 0.18, 0.22), Vector3(0.0, 0.4, -0.05), Color(0.30, 0.21, 0.14), Vector3(0.0, 0.0, -0.10))
             barricades.append({"pos": ground, "node": node, "hp": 80.0})
-            _add_obstacle(ground, 1.1)
+            _add_obstacle(ground, 1.1, true)
         "foundation":
             node = Node3D.new()
             node.position = ground
@@ -4340,7 +4607,7 @@ func _spawn_built_object(build_id: String, pos: Vector3, rot_y: float, add_to_li
             for sx3 in [-0.5, 0.0, 0.5]:
                 add_cone(sprouts, 0.12, 0.4, Vector3(sx3, 0.2, 0.0), Color(0.35, 0.55, 0.28))
             producers.append({"kind": "farm", "pos": ground, "stage": 0, "next": elapsed + 45.0, "sprouts": sprouts})
-            _add_obstacle(ground, 0.9)
+            _add_obstacle(ground, 0.9, true)
         "fish_trap":
             node = Node3D.new()
             node.position = ground
@@ -4387,7 +4654,7 @@ func _spawn_built_object(build_id: String, pos: Vector3, rot_y: float, add_to_li
             door_pivot.position = Vector3(-0.55, 0.0, 0.0)
             node.add_child(door_pivot)
             add_box(door_pivot, Vector3(1.1, 1.9, 0.08), Vector3(0.55, 0.95, 0.0), Color(0.42, 0.31, 0.20))
-            _add_obstacle(ground, 0.9)
+            _add_obstacle(ground, 0.9, true)
         "spike_trap":
             node = Node3D.new()
             node.position = ground
@@ -4417,7 +4684,7 @@ func _spawn_built_object(build_id: String, pos: Vector3, rot_y: float, add_to_li
             add_box(node, Vector3(2.2, 0.18, 0.22), Vector3(0.0, 1.15, 0.05), Color(0.30, 0.21, 0.14), Vector3(0.0, 0.0, 0.12))
             add_box(node, Vector3(2.2, 0.18, 0.22), Vector3(0.0, 0.4, -0.05), Color(0.30, 0.21, 0.14), Vector3(0.0, 0.0, -0.10))
             barricades.append({"pos": ground, "node": node, "hp": 80.0})
-            _add_obstacle(ground, 1.1)
+            _add_obstacle(ground, 1.1, true)
         "foundation":
             node = Node3D.new()
             node.position = ground
@@ -4452,7 +4719,7 @@ func _spawn_built_object(build_id: String, pos: Vector3, rot_y: float, add_to_li
         node.position = ground
         world.add_child(node)
     if build_id in ["campfire", "brazier", "shelter", "workbench"]:
-        _add_obstacle(ground, 1.0 if build_id != "shelter" else 2.4)
+        _add_obstacle(ground, 1.0 if build_id != "shelter" else 2.4, true)
     if add_to_list:
         built_objects.append({"id": build_id, "pos": ground, "rot_y": rot_y, "node": node})
     return node
@@ -4496,7 +4763,7 @@ func build_item(build_id: String) -> bool:
         _spawn_built_object(build_id, pos, rot_y, true)
         _gain_xp(18)
         _play_tone(330.0, 0.16)
-        notify("Built: " + str(def["name"]))
+        notify("Built: " + _craft_name(str(def["name"])))
         _check_quests()
         _update_hud(true)
         if panel.visible:
@@ -4526,18 +4793,18 @@ func _check_quests() -> void:
         _gain_xp(30)
         notify(_tr("quest_adv3"))
         if flow_state == "gameplay":
-            _start_cutscene([_tr("cut_storm1"), _tr("cut_storm2")], "storm")
+            _start_cutscene(["cut_storm1", "cut_storm2"], "storm")
     elif quest_index == 3 and _built_count("shelter") >= 1 and storms_survived >= 1:
         quest_index = 4
         _gain_xp(35)
         notify(_tr("quest_adv4"))
         if flow_state == "gameplay":
-            _start_cutscene([_tr("cut_night1"), _tr("cut_night2")], "night")
+            _start_cutscene(["cut_night1", "cut_night2"], "night")
     elif quest_index == 4 and tower_repaired:
         quest_index = 5
         game_state = "won"
         pending_win = true
-        _start_cutscene([_tr("cut_end1"), _tr("cut_end2")], "ending")
+        _start_cutscene(["cut_end1", "cut_end2"], "ending")
         if not cutscene_active:
             pending_win = false
             _show_end(true)
@@ -4578,7 +4845,7 @@ func _damage_tool(tool_key: String, amount: float) -> void:
     tool_durability[tool_key] = maxf(0.0, float(tool_durability[tool_key]) - amount)
     if float(tool_durability[tool_key]) <= 0.0 and bool(equipment.get(tool_key, false)):
         equipment[tool_key] = false
-        notify("Your %s broke! Repair it at a workbench." % tool_key.capitalize())
+        notify("Your %s broke! Repair it at a workbench." % _item_label(tool_key))
         _update_hud(true)
 
 func drink_water() -> bool:
@@ -5063,7 +5330,7 @@ func _discover_zone(zone_id: String) -> bool:
         var zone: Dictionary = zone_v
         if str(zone["id"]) == zone_id and not bool(zone["discovered"]):
             zone["discovered"] = true
-            notify("Discovered: " + str(zone["name"]))
+            notify("Discovered: " + _zone_name(str(zone["id"]), str(zone["name"])))
             _play_tone(587.0, 0.14)
             _gain_xp(10)
             _codex_add("zone_" + zone_id, str(zone["name"]) + " discovered")
@@ -5109,7 +5376,7 @@ func fast_travel(zone_id: String) -> bool:
         var dest := center + Vector3(2.0, 0.0, 3.0)
         player.position = Vector3(dest.x, ground_y(dest.x, dest.z), dest.z)
         stamina = maxf(0.0, stamina - 15.0)
-        notify("Fast traveled to " + str(zone["name"]) + ".")
+        notify("Fast traveled to " + _zone_name(str(zone["id"]), str(zone["name"])) + ".")
         _play_tone(392.0, 0.12)
         _update_hud(true)
         return true
@@ -5426,7 +5693,7 @@ func _update_survival(delta: float) -> void:
         if _item_count(spoil_item) > 0 and item_born.has(spoil_item) and elapsed - float(item_born[spoil_item]) > 300.0:
             inventory[spoil_item] = _item_count(spoil_item) - 1
             item_born[spoil_item] = elapsed
-            notify("Some %s spoiled." % spoil_item.capitalize())
+            notify("Some %s spoiled." % _item_label(spoil_item))
     if bool(equipment.get("flashlight", false)) and flashlight != null and flashlight.visible:
         flashlight_battery = maxf(0.0, flashlight_battery - delta * 0.8)
         if flashlight_battery < 25.0:
@@ -5694,6 +5961,12 @@ func _update_enemies(delta: float) -> void:
         var to_player: Vector3 = player.position - pos
         to_player.y = 0.0
         var dist := to_player.length()
+        if dist > 70.0 and float(enemy.get("alert", 0.0)) <= 0.25 and pos.distance_to(home) < 1.5 and not is_boss:
+            var far_ap: AnimationPlayer = enemy.get("anim_player")
+            if far_ap != null and far_ap.playback_active:
+                far_ap.playback_active = false
+            enemy["attack_timer"] = maxf(0.0, float(enemy["attack_timer"]) - delta)
+            continue
         var sight_range := 18.0 if is_boss else (14.0 if kind == "wolf" else 12.0)
         if is_night and kind == "wolf":
             sight_range += 4.0
@@ -6675,7 +6948,7 @@ func _create_hud_redesign() -> void:
     ui_layer.add_child(compass_center_tick)
     for letter in ["N", "E", "S", "W"]:
         var lbl := Label.new()
-        lbl.text = letter
+        lbl.text = _compass_letter(str(letter))
         lbl.size = Vector2(24.0, 20.0)
         lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
         lbl.add_theme_font_size_override("font_size", 16)
@@ -7074,9 +7347,11 @@ const TRANSLATIONS := {
     "load_abort": {"id": "Batal", "en": "Abort"},
     "load_aborted": {"id": "Pemuatan dibatalkan. Mulai ulang game untuk mencoba lagi.", "en": "Loading aborted. Restart the game to try again."},
     "load_shadows": {"id": "Mengoptimalkan bayangan...", "en": "Optimizing shadows..."},
+    "load_menus": {"id": "Menyiapkan menu & simpanan...", "en": "Preparing menus & saves..."},
+    "load_ready": {"id": "Siap.", "en": "Ready."},
     "set_render_scale": {"id": "Resolusi 3D: %d%%", "en": "3D Resolution: %d%%"},
     "set_quality_line": {"id": "Kualitas: %s", "en": "Quality: %s"},
-    "set_quality_note": {"id": "Kualitas Rendah menurunkan resolusi 3D, bayangan, dan jarak kabut untuk HP lemah.", "en": "Low quality lowers 3D resolution, shadows, and fog distance for weaker phones."},
+    "set_quality_note": {"id": "Rendah: resolusi 3D 75%, tanpa bayangan matahari, vegetasi 92 m. Sedang: bayangan 55 m, vegetasi 112 m. Tinggi: bayangan 75 m, vegetasi 135 m. Skala render menyesuaikan FPS.", "en": "Low: 75% 3D resolution, no sun shadows, vegetation 92 m. Medium: 55 m shadows, vegetation 112 m. High: 75 m shadows, vegetation 135 m. Render scale adapts to FPS."},
     "mp_offline": {"id": "Offline. Buat game atau gabung di LAN (port 4242).", "en": "Offline. Host a game or join one on LAN (port 4242)."},
     "mp_device_addr": {"id": "Alamat perangkat ini: %s", "en": "This device address: %s"},
     "mp_hosting": {"id": "Host di port 4242. Alamat: %s", "en": "Hosting on port 4242. Address: %s"},
@@ -7108,7 +7383,12 @@ const TRANSLATIONS := {
     "map_hint": {"id": "Perjalanan cepat butuh lokasi ditemukan, tidak ada musuh dekat, dan bukan badai.", "en": "Fast travel needs discovery, no nearby combat, and no storm."},
     "pause_title": {"id": "Jeda", "en": "Paused"},
     "pause_body": {"id": "Tarik napas. Dingin menunggu di luar.", "en": "Take a breath. The cold waits outside."},
+    "end_win_title": {"id": "Shelter Siap", "en": "Shelter Ready"},
+    "end_lose_title": {"id": "Dingin Menang", "en": "The Cold Won"},
+    "end_body_win": {"id": "Kamu memperbaiki sinyal, membangun shelter, dan melewati badai.\n\nStatistik sesi:\nHari bertahan: %d\nBadai dilewati: %d\nSumber daya dikumpulkan: %d\nMusuh dikalahkan: %d\nJarak ditempuh: %dm\nWaktu main: %d mnt", "en": "You repaired the signal, built shelter, and survived the storm.\n\nRun statistics:\nDays survived: %d\nStorms survived: %d\nResources gathered: %d\nEnemies defeated: %d\nDistance travelled: %dm\nPlaytime: %d min"},
+    "end_body_lose": {"id": "Panas atau makanan habis. Mulai lagi dan kumpulkan lebih awal.\n\nStatistik sesi:\nHari bertahan: %d\nBadai dilewati: %d\nSumber daya dikumpulkan: %d\nMusuh dikalahkan: %d\nJarak ditempuh: %dm\nWaktu main: %d mnt", "en": "Heat or food ran out. Restart and gather earlier.\n\nRun statistics:\nDays survived: %d\nStorms survived: %d\nResources gathered: %d\nEnemies defeated: %d\nDistance travelled: %dm\nPlaytime: %d min"},
     "resume": {"id": "Lanjutkan", "en": "Resume"},
+    "restart": {"id": "Mulai Ulang", "en": "Restart"},
     "settings_title": {"id": "Pengaturan", "en": "Settings"},
     "grp_display": {"id": "TAMPILAN", "en": "DISPLAY"},
     "grp_graphics": {"id": "GRAFIS", "en": "GRAPHICS"},
@@ -7183,6 +7463,61 @@ const TRANSLATIONS := {
     "mp_stop": {"id": "Hentikan Multiplayer", "en": "Stop Multiplayer"},
     "set_quality_low": {"id": "Kualitas: Rendah (4 GB)", "en": "Quality: Low (4 GB)"},
     "set_quality_med": {"id": "Kualitas: Sedang", "en": "Quality: Medium"},
+    "set_quality_high": {"id": "Kualitas: Tinggi", "en": "Quality: High"},
+    "undiscovered_zone": {"id": "[belum ditemukan]", "en": "[undiscovered]"},
+    "craft_station_hint": {"id": "Akses meja kerja/memasak bergantung pada stasiun di dekatmu.", "en": "Workbench/cooking access depends on nearby stations."},
+    "craft_near": {"id": "[dekat %s]", "en": "[near %s]"},
+    "journal_current": {"id": "Saat ini: %s", "en": "Current: %s"},
+    "journal_recording": {"id": "Rekaman ditemukan: %s", "en": "Recording found: %s"},
+    "journal_radio": {"id": "Radio Glade diperbaiki: %s", "en": "Glade radio repaired: %s"},
+    "journal_tower": {"id": "Menara Radio diperbaiki: %s", "en": "Radio Tower repaired: %s"},
+    "journal_storms": {"id": "Badai dilewati: %d", "en": "Storms survived: %d"},
+    "journal_shelters": {"id": "Shelter dibangun: %d", "en": "Shelters built: %d"},
+    "journal_bounty": {"id": "Bounty: %s %d/%d", "en": "Bounty: %s %d/%d"},
+    "journal_stats": {"id": "Waktu main: %d mnt | Jarak: %dm | Dikumpulkan: %d | Bunuh: %d", "en": "Playtime: %d min | Distance: %dm | Gathered: %d | Kills: %d"},
+    "journal_ach": {"id": "Pencapaian: %d", "en": "Achievements: %d"},
+    "journal_codex_empty": {"id": "Codex: belum ada penemuan", "en": "Codex: nothing discovered yet"},
+    "journal_codex": {"id": "Codex: %s", "en": "Codex: %s"},
+    "journal_battery": {"id": "Baterai senter: %d%%", "en": "Flashlight battery: %d%%"},
+    "journal_zone": {"id": "%s: %s", "en": "%s: %s"},
+    "hud_map_label": {"id": "PETA", "en": "MAP"},
+    "hud_line1": {"id": "Hari %d  %s  %s  %dC", "en": "Day %d  %s  %s  %dC"},
+    "hud_line2": {"id": "Nyawa %d  Panas %d  Lapar %d  Stam %d  Air %d", "en": "HP %d  Heat %d  Food %d  Stam %d  Wtr %d"},
+    "hud_line3": {"id": "Lv %d XP %d Poin %d | Kayu %d Batu %d Scrap %d Brt %d", "en": "Lv %d XP %d Sk %d | Wood %d Stone %d Scrap %d Wt %d"},
+    "hud_line4": {"id": "FPS %d  Ping %dms", "en": "FPS %d  Ping %dms"},
+    "hud_hotbar": {"id": "Kapak %s | Beliung %s | Busur %s (%d) | Senapan %s (%d) | Mantel %s", "en": "Axe %s | Pick %s | Bow %s (%d) | Rifle %s (%d) | Coat %s"},
+    "hud_on": {"id": "AKTIF", "en": "ON"},
+    "hud_off": {"id": "MATI", "en": "OFF"},
+    "weather_clear": {"id": "CERAH", "en": "CLEAR"},
+    "weather_storm": {"id": "BADAI", "en": "STORM"},
+    "st_cold": {"id": "DINGIN MENUSUK TULANG", "en": "BONE-CHILLING COLD"},
+    "st_hungry": {"id": "LAPAR", "en": "HUNGRY"},
+    "st_injured": {"id": "TERLUKA", "en": "INJURED"},
+    "st_thirsty": {"id": "HAUS", "en": "THIRSTY"},
+    "st_bleeding": {"id": "BERDARAH", "en": "BLEEDING"},
+    "st_sick": {"id": "SAKIT", "en": "SICK"},
+    "st_sprained": {"id": "KESELEO", "en": "SPRAINED"},
+    "st_soaked": {"id": "BASAH", "en": "SOAKED"},
+    "st_low_oxygen": {"id": "OKSIGEN RENDAH", "en": "LOW O2"},
+    "st_storm": {"id": "BADAI", "en": "STORM"},
+    "st_warmth": {"id": "HANGAT", "en": "WARMTH"},
+    "st_bandage": {"id": "Perban x%d", "en": "Bandage x%d"},
+    "notice_codex": {"id": "Codex ditemukan: %s", "en": "Codex discovered: %s"},
+    "notice_ach": {"id": "Pencapaian terbuka: %s", "en": "Achievement unlocked: %s"},
+    "zone_discovered": {"id": "ditemukan", "en": "discovered"},
+    "zone_unknown": {"id": "belum diketahui", "en": "unknown"},
+    "merchant_intro": {"id": "Scrap adalah mata uang di sini. Harga berubah tiap hari.", "en": "Scrap is currency here. Prices shift daily."},
+    "merchant_buy": {"id": "Beli %s: %d scrap", "en": "Buy %s: %d scrap"},
+    "merchant_visit": {"id": "Kunjungi pos dagang di Hunter's Glade.", "en": "Visit the trading post at Hunter's Glade."},
+    "chest_empty": {"id": "Peti kosong.", "en": "Chest is empty."},
+    "char_preview": {"id": "Pratinjau: penyintasmu terlihat di belakang panel ini.", "en": "Preview: your survivor in the third-person view behind this panel."},
+    "char_tint": {"id": "Warna pakaian: %s (syal)", "en": "Outfit tint: %s (scarf)"},
+    "char_dog_trust": {"id": "Kepercayaan anjing: %d", "en": "Dog trust: %d"},
+    "char_equipment": {"id": "Perlengkapan:", "en": "Equipment:"},
+    "char_equipped": {"id": "terpasang", "en": "equipped"},
+    "char_missing": {"id": "belum ada", "en": "missing"},
+    "char_change_tint": {"id": "Ganti Warna: %s", "en": "Change Tint: %s"},
+    "skills_header": {"id": "Poin skill: %d\nBertahan Hidup %d | Pelacak %d | Pembangun %d | Penembak %d", "en": "Skill points: %d\nSurvival %d | Tracker %d | Builder %d | Marksman %d"},
     "set_autoperf": {"id": "Performa Otomatis: ", "en": "Auto Performance: "},
     "set_musicvol": {"id": "Volume Musik: %d dB", "en": "Music Volume: %d dB"},
     "set_sfxvol": {"id": "Volume SFX: %d dB", "en": "SFX Volume: %d dB"},
@@ -7241,6 +7576,196 @@ func _tr(key: String) -> String:
     if entry.is_empty():
         return key
     return str(entry.get(set_language, entry.get("en", key)))
+
+const NOTICE_ID := {
+    "A barricade was smashed!": "Barikade dihancurkan!",
+    "Already crafted.": "Sudah dibuat.",
+    "Arrived.": "Tiba.",
+    "A wild fox watches you. Offer raw meat or fish.": "Rubah liar mengawasimu. Beri daging mentah atau ikan.",
+    "Barely hooked it - caught a fish.": "Nyaris lepas - dapat seekor ikan.",
+    "Bed already placed nearby in this run.": "Tempat tidur sudah ada di dekat sini pada sesi ini.",
+    "Bleeding! Use a bandage.": "Berdarah! Pakai perban.",
+    "Bone-chilling cold is making you sick...": "Dingin menusuk tulang membuatmu sakit...",
+    "Caught a fish!": "Dapat ikan!",
+    "Chest operation sent to host.": "Operasi peti dikirim ke host.",
+    "Chopping needs a stone axe.": "Menebang butuh kapak batu.",
+    "Climbing - W up, S down. Interact to step off.": "Memanjat - W naik, S turun. Interaksi untuk turun.",
+    "Connected! Waiting for host sync...": "Terhubung! Menunggu sinkronisasi host...",
+    "Connection failed.": "Koneksi gagal.",
+    "Craft bow/rifle and ammo first.": "Buat busur/senapan dan amunisi dulu.",
+    "Dirty water - you feel sick...": "Air kotor - kamu merasa mual...",
+    "Disconnected from host. Reconnecting...": "Terputus dari host. Menyambung ulang...",
+    "Dodged!": "Menghindar!",
+    "Dog brought back wood.": "Anjing membawa kayu.",
+    "Dog found nothing nearby.": "Anjing tidak menemukan apa-apa.",
+    "Dog is resting briefly.": "Anjing istirahat sebentar.",
+    "Dog scouts a nearby threat.": "Anjing mengintai ancaman di dekat sini.",
+    "Dog warns: hostile nearby.": "Anjing memperingatkan: musuh di dekat sini.",
+    "Door opened.": "Pintu dibuka.",
+    "Drank clean water.": "Minum air bersih.",
+    "Drank melted snow water.": "Minum air salju leleh.",
+    "Enemy hacks at your barricade!": "Musuh menghantam barikademu!",
+    "Find open water - the frozen lake or a fish trap.": "Cari air terbuka - danau beku atau perangkap ikan.",
+    "Fishing abandoned (too far).": "Memancing dibatalkan (terlalu jauh).",
+    "Fishing... watch the bobber!": "Memancing... awasi pelampungnya!",
+    "Fish trap caught a fish.": "Perangkap ikan menangkap ikan.",
+    "Flashlight battery died. Charge it at a workbench.": "Baterai senter habis. Cas di meja kerja.",
+    "Flashlight charged.": "Senter terisi.",
+    "Flashlight on.": "Senter menyala.",
+    "Furnace blueprint learned! Smelt ore at a furnace.": "Blueprint tungku dipelajari! Lebur bijih di tungku.",
+    "Game loaded.": "Game dimuat.",
+    "Game saved.": "Game disimpan.",
+    "Glade south | Bone Cave north-west | Meteorites south-east | Radio Tower south-west.": "Glade selatan | Gua Tulang barat laut | Meteorit tenggara | Menara Radio barat daya.",
+    "Ground slam! Roll or jump away.": "Hantaman tanah! Berguling atau lompat.",
+    "Hard landing!": "Mendarat keras!",
+    "Harvested herbs and greens.": "Memetik herba dan sayuran.",
+    "Health restored. Bleeding stopped.": "Nyawa pulih. Pendarahan berhenti.",
+    "Herbal cure worked. Sickness gone.": "Obat herbal bekerja. Sakit hilang.",
+    "Herb eaten. Slightly refreshed.": "Herba dimakan. Sedikit segar.",
+    "It got away...": "Kabur...",
+    "Kicked a player.": "Menendang pemain.",
+    "Level up: skill point available in Skills.": "Naik level: poin skill tersedia di Skills.",
+    "Lock-on released.": "Kunci target dilepas.",
+    "Loot collected.": "Jarahan diambil.",
+    "Melt collector gathered water.": "Penampung salju mengumpulkan air.",
+    "New run started.": "Sesi baru dimulai.",
+    "Night wolves are gathering...": "Serigala malam berkumpul...",
+    "No bandage crafted.": "Tidak ada perban dibuat.",
+    "No food. Hunt or scavenge.": "Tidak ada makanan. Berburu atau cari.",
+    "No herbs. Pick them from farm plots or nests.": "Tidak ada herba. Petik dari lahan atau sarang.",
+    "No saved game found.": "Tidak ada save game.",
+    "No target in reach.": "Tidak ada target dalam jangkauan.",
+    "No target to lock.": "Tidak ada target untuk dikunci.",
+    "Not enough materials.": "Material tidak cukup.",
+    "Not enough scrap.": "Scrap tidak cukup.",
+    "Nothing nearby. Move closer to resources or a station.": "Tidak ada apa-apa. Dekati sumber daya atau stasiun.",
+    "Nothing to sell.": "Tidak ada yang bisa dijual.",
+    "No water. Melt snow at a cooking pot.": "Tidak ada air. Lelehkan salju di panci masak.",
+    "Outfit tint updated.": "Warna pakaian diperbarui.",
+    "Partner pinged a spot.": "Rekan menandai lokasi.",
+    "Partner revived!": "Rekan dihidupkan!",
+    "Path cleared! +3 wood.": "Jalur bersih! +3 kayu.",
+    "Perfect catch! +2 fish.": "Tangkapan sempurna! +2 ikan.",
+    "Perfect parry!": "Tangkisan sempurna!",
+    "Photo mode on - P to exit": "Mode foto aktif - P untuk keluar",
+    "Ping placed.": "Ping dipasang.",
+    "Player left.": "Pemain keluar.",
+    "Radio: no signal yet. Find the Bone Cave recording.": "Radio: belum ada sinyal. Cari rekaman Gua Tulang.",
+    "Radio repaired. Rifle blueprint unlocked at a workbench.": "Radio diperbaiki. Blueprint senapan terbuka di meja kerja.",
+    "Radio Tower repaired. Meteorites mapped.": "Menara Radio diperbaiki. Meteorit dipetakan.",
+    "Recording found. Return to the Glade radio.": "Rekaman ditemukan. Kembali ke radio Glade.",
+    "Repair needs 2 wood.": "Perbaikan butuh 2 kayu.",
+    "Repair the Glade radio first.": "Perbaiki radio Glade dulu.",
+    "Repair the radio first.": "Perbaiki radio dulu.",
+    "Reviving partner... stay close!": "Menghidupkan rekan... tetap dekat!",
+    "Rich vein! Double yield.": "Urat kaya! Hasil dua kali.",
+    "Rockslide! Mind the falling stones!": "Longsor batu! Awas batu jatuh!",
+    "Roof needs a foundation or shelter nearby.": "Atap butuh fondasi atau shelter di dekat sini.",
+    "Save failed.": "Gagal menyimpan.",
+    "Scavenged the nest: herb and fat.": "Menggeledah sarang: herba dan lemak.",
+    "Shelter claimed as your respawn point.": "Shelter dijadikan titik respawn.",
+    "Shot fired. No target hit.": "Tembakan dilepas. Tidak kena.",
+    "Sleep vote sent.": "Vote tidur dikirim.",
+    "Slipped free of the snowdrift.": "Lepas dari tumpukan salju.",
+    "Snowstorm incoming. Fast travel disabled.": "Badai salju datang. Perjalanan cepat dimatikan.",
+    "Something huge stirs at the Meteorites...": "Sesuatu besar bergerak di Meteorit...",
+    "Stepped off the ladder.": "Turun dari tangga.",
+    "Storm passed. Travel restored if safe.": "Badai lewat. Perjalanan pulih jika aman.",
+    "Strike! Press Interact now!": "Serang! Tekan Interaksi sekarang!",
+    "Struck by falling rock!": "Kejatuhan batu!",
+    "Superior quality craft!": "Crafting kualitas unggul!",
+    "Target down. Walk over the loot parcel.": "Target tumbang. Ambil paket jarahan.",
+    "That meat was spoiled...": "Daging itu sudah basi...",
+    "That wood is soaked. Dry it at a campfire.": "Kayu itu basah. Keringkan di api unggun.",
+    "The fox trusts you now! It will follow you.": "Rubah kini percaya! Ia akan mengikutimu.",
+    "The nest is empty for now.": "Sarang kosong untuk sekarang.",
+    "The pack howls back!": "Kawanan membalas lolongan!",
+    "Too close to an existing shelter.": "Terlalu dekat dengan shelter lain.",
+    "Tools repaired.": "Alat diperbaiki.",
+    "Tower repair needs 5 scrap.": "Perbaikan menara butuh 5 scrap.",
+    "Tower signal restored.": "Sinyal menara pulih.",
+    "Varied diet bonus.": "Bonus pola makan beragam.",
+    "Visit the trading post at Hunter's Glade first.": "Kunjungi pos dagang di Hunter's Glade dulu.",
+    "Wait for the ripple...": "Tunggu riaknya...",
+    "Waypoint beacon set. Follow the arrow.": "Penanda arah dipasang. Ikuti panah.",
+    "Waypoint cleared.": "Penanda dibersihkan.",
+    "Withdrew everything from the chest.": "Semua isi peti diambil.",
+    "You are DOWN! A partner must stay close for 3s to revive you.": "Kamu TUMBANG! Rekan harus dekat 3 detik untuk menghidupkanmu.",
+    "You leapt clear of the slam!": "Kamu melompat lolos dari hantaman!",
+    "You were revived by your partner!": "Kamu dihidupkan oleh rekanmu!",
+    "You woke at your totem, weakened.": "Kamu terbangun di totem, lemah.",
+    "Fast travel unavailable during a snowstorm.": "Perjalanan cepat tidak tersedia saat badai salju.",
+    "Cannot fast travel during combat.": "Tidak bisa perjalanan cepat saat bertarung.",
+    "Location not discovered.": "Lokasi belum ditemukan.",
+    "Deposited supplies into the chest.": "Supply disimpan ke peti.",
+    "Flashlight off.": "Senter padam.",
+    "Photo mode off": "Mode foto padam.",
+    "Door closed.": "Pintu ditutup.",
+}
+
+const NOTICE_RULES := [
+    ["^Crops still growing \\((\\d+)/3\\)\\.$", "Tanaman masih tumbuh ({1}/3)."],
+    ["^Day (\\d+) survived\\.$", "Hari {1} bertahan."],
+    ["^Cave lock released \\((\\d+)/3\\)\\.$", "Kunci gua terbuka ({1}/3)."],
+    ["^Chopping\\.\\.\\. \\((\\d+) hits left\\)$", "Menebang... ({1} pukulan lagi)"],
+    ["^Barricade repaired \\((\\d+)/80\\)\\.(.*)$", "Barikade diperbaiki ({1}/80).{2}"],
+    ["^Bought (.+) for (\\d+) scrap\\.$", "Membeli {1} seharga {2} scrap."],
+    ["^Sold (.+) for (\\d+) scrap\\.$", "Menjual {1} seharga {2} scrap."],
+    ["^Bounty complete! \\+(\\d+) scrap\\.$", "Bounty selesai! +{1} scrap."],
+    ["^A fox snatched your (.+)!$", "Rubah mencuri {1}-mu!"],
+    ["^Alarm bell: (.+) approaching base!$", "Lonceng alarm: {1} mendekati basis!"],
+    ["^Player joined \\(id (\\d+)\\)\\.$", "Pemain bergabung (id {1})."],
+    ["^Reconnecting\\.\\.\\. \\((\\d+) tries left\\)$", "Menyambung ulang... ({1} percobaan lagi)"],
+    ["^Sleep vote: (\\d+) player\\(s\\) ready\\.$", "Vote tidur: {1} pemain siap."],
+    ["^Spike trap hit a (.+)\\.$", "Perangkap duri mengenai {1}."],
+    ["^The storm destroyed a (.+)\\.$", "Badai menghancurkan {1}."],
+    ["^Some (.+) spoiled\\.$", "Sebagian {1} basi."],
+    ["^Your (.+) broke! Repair it at a workbench\\.$", "{1}-mu rusak! Perbaiki di meja kerja."],
+    ["^The fox edges closer\\.\\.\\. trust (\\d+)/100\\.$", "Rubah mendekat... kepercayaan {1}/100."],
+    ["^You fed your dog\\. Trust: (\\d+)$", "Kamu memberi makan anjing. Kepercayaan: {1}"],
+    ["^You slept until morning \\((.+)\\)\\.$", "Kamu tidur sampai pagi ({1})."],
+    ["^You step (.+) the cave gate\\.$", "Kamu {1} gerbang gua."],
+    ["^Hit by (.+)$", "Terkena {1}"],
+    ["^Need the (.+) blueprint \\(search the Meteorites\\)\\.$", "Butuh blueprint {1} (cari di Meteorit)."],
+    ["^Need a (.+)$", "Butuh {1}"],
+    ["^Dog scouts (.+)\\.$", "Anjing mengintai {1}."],
+    ["^You were kicked: (.+)$", "Kamu dikeluarkan: {1}"],
+    ["^Fast traveled to (.+)\\.$", "Perjalanan cepat ke {1}."],
+    ["^Discovered: (.+)$", "Ditemukan: {1}"],
+    ["^Built: (.+)$", "Dibangun: {1}"],
+    ["^Crafted: (.+)$", "Dibuat: {1}"],
+    ["^Crafting queued: (.+)$", "Antrean crafting: {1}"],
+    ["^Collected (.+)\\.$", "Mengumpulkan {1}."],
+    ["^Character: (.+)$", "Karakter: {1}"],
+    ["^Skill increased: (.+)$", "Skill meningkat: {1}"],
+    ["^Setting updated: (.+)$", "Pengaturan diperbarui: {1}"],
+    ["^Language: (.+)$", "Bahasa: {1}"],
+    ["^Locked: (.+)$", "Terkunci: {1}"],
+]
+
+func _compass_letter(key: String) -> String:
+    if set_language != "id":
+        return key
+    return str({"N": "U", "E": "T", "S": "S", "W": "B"}.get(key, key))
+
+func _localize_notice(text: String) -> String:
+    if set_language != "id":
+        return text
+    if NOTICE_ID.has(text):
+        return str(NOTICE_ID[text])
+    for rule_v in NOTICE_RULES:
+        var rule: Array = rule_v
+        var re := RegEx.new()
+        if re.compile(str(rule[0])) != OK:
+            continue
+        var m := re.search(text)
+        if m == null:
+            continue
+        var out: String = str(rule[1])
+        for gi in range(1, m.get_group_count() + 1):
+            out = out.replace("{%d}" % gi, m.get_string(gi))
+        return out
+    return text
 
 func _show_loading_overlay() -> void:
     loading_layer = CanvasLayer.new()
@@ -7408,13 +7933,13 @@ func _start_cutscene(custom_lines: Array = [], chapter_id: String = "intro") -> 
         return
     cutscene_active = true
     cutscene_chapter_id = chapter_id
-    cutscene_lines = custom_lines if not custom_lines.is_empty() else [_tr("cut_1"), _tr("cut_2"), _tr("cut_3")]
+    cutscene_lines = custom_lines if not custom_lines.is_empty() else ["cut_1", "cut_2", "cut_3"]
     cutscene_idx = 0
     cutscene_t = 0.0
     if cutscene_layer != null:
         cutscene_layer.visible = true
     if cutscene_subtitle != null:
-        cutscene_subtitle.text = str(cutscene_lines[0])
+        cutscene_subtitle.text = _tr(str(cutscene_lines[0]))
 
 func _end_cutscene() -> void:
     if not cutscene_active:
@@ -7446,7 +7971,7 @@ func _update_cutscene(delta: float) -> void:
         if cutscene_idx >= cutscene_lines.size():
             _end_cutscene()
         elif cutscene_subtitle != null:
-            cutscene_subtitle.text = str(cutscene_lines[cutscene_idx])
+            cutscene_subtitle.text = _tr(str(cutscene_lines[cutscene_idx]))
 
 func _create_worldmap_ui() -> void:
     worldmap_viewport = SubViewport.new()
@@ -7601,9 +8126,36 @@ func _apply_audio_volumes() -> void:
 func _cycle_language() -> void:
     set_language = "en" if set_language == "id" else "id"
     _save_settings()
+    _apply_language_live()
     notify("Language: " + set_language.to_upper())
+
+func _apply_language_live() -> void:
+    if menu_layer != null:
+        _retranslate_static(menu_layer)
+    for letter_v in compass_letters.keys():
+        var lbl := compass_letters[letter_v] as Label
+        if lbl != null:
+            lbl.text = _compass_letter(str(letter_v))
+    if cutscene_layer != null and cutscene_active:
+        _retranslate_static(cutscene_layer)
+        if cutscene_subtitle != null and cutscene_idx < cutscene_lines.size():
+            cutscene_subtitle.text = _tr(str(cutscene_lines[cutscene_idx]))
     if panel != null and panel.visible:
         refresh_panel()
+    if message_label != null and message_timer > 0.0 and last_notice_raw != "":
+        message_label.text = _localize_notice(last_notice_raw)
+    _update_hud(true)
+
+func _retranslate_static(root: Node) -> void:
+    for child in root.get_children():
+        if child is Button or child is Label:
+            var txt := str((child as Control).get("text"))
+            for key_v in TRANSLATIONS.keys():
+                var entry: Dictionary = TRANSLATIONS[key_v]
+                if str(entry.get("en", "")) == txt or str(entry.get("id", "")) == txt:
+                    (child as Control).set("text", _tr(str(key_v)))
+                    break
+        _retranslate_static(child)
 
 func _add_group_header(text: String) -> void:
     var hdr := _add_panel_button(text, func() -> void: pass, true)
@@ -7688,7 +8240,7 @@ func _optimize_shadows() -> void:
             stack_s.append(c)
         if n is MeshInstance3D:
             var mi := n as MeshInstance3D
-            if str(n.name) == "SnowTerrain":
+            if str(n.name).begins_with("SnowTerrain"):
                 mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
                 continue
             var keep := false
@@ -8152,7 +8704,7 @@ func _mp_set_character(idx: int) -> void:
     _apply_char_tint(false)
     if mp_mode != "off":
         _rpc_lobby.rpc(mp_my_name, mp_ready, char_tint_idx)
-    notify("Character: " + ["Scout", "Medic", "Builder", "Tracker"][char_tint_idx])
+    notify("Character: " + _class_name(char_tint_idx))
     if panel != null and panel.visible:
         refresh_panel()
 
@@ -8465,18 +9017,21 @@ func _process(delta: float) -> void:
     perf_frames += 1
     if set_auto_perf and perf_elapsed >= 6.0 and elapsed > 14.0:
         var avg_fps := perf_total / maxf(1.0, float(perf_frames))
-        if avg_fps < 28.0 and perf_index > 0:
-            perf_index -= 1
-            _set_quality("low" if perf_index == 0 else "medium")
-        elif avg_fps > 52.0 and perf_index < 1:
-            perf_index += 1
-            _set_quality("low" if perf_index == 0 else "medium")
         var max_scale := 0.85 if quality == "low" else 1.0
-        if avg_fps < 24.0 and render_scale > 0.5:
-            render_scale = maxf(0.5, render_scale - 0.1)
-            _apply_render_scale()
-        elif avg_fps > 28.5 and render_scale < max_scale:
+        if avg_fps > 29.3:
+            perf_good_windows += 1
+        else:
+            perf_good_windows = 0
+        if avg_fps < 26.0 and perf_index > 0:
+            _set_quality(["low", "medium", "high"][perf_index - 1], false)
+        elif avg_fps > 29.3 and perf_good_windows >= 2 and render_scale < max_scale:
             render_scale = minf(max_scale, render_scale + 0.05)
+            _apply_render_scale()
+        elif avg_fps < 26.0 and render_scale > 0.55:
+            render_scale = maxf(0.55, render_scale - 0.05)
+            _apply_render_scale()
+        elif avg_fps < 23.0 and render_scale > 0.5:
+            render_scale = maxf(0.5, render_scale - 0.1)
             _apply_render_scale()
         perf_elapsed = 0.0
         perf_total = 0.0
@@ -8579,6 +9134,11 @@ func _process(delta: float) -> void:
     if player_arm_right != null and game_state == "playing":
         player_arm_right.rotation.x = lerpf(player_arm_right.rotation.x, 0.0, minf(1.0, delta * 5.0))
 
+func _weather_name() -> String:
+    if weather == "storm":
+        return _tr("weather_storm")
+    return _tr("weather_clear")
+
 func _format_time() -> String:
     var hour := int(time_hours)
     var minute := int((time_hours - floor(time_hours)) * 60.0)
@@ -8588,34 +9148,35 @@ func _update_hud(force: bool) -> void:
     if stats_label == null:
         return
     var bandage_count := int(inventory.get("bandage", 0))
-    var text := "Day %d  %s  %s  %dC\nHP %d  Heat %d  Food %d  Stam %d  Wtr %d\nLv %d XP %d Sk %d | Wood %d Stone %d Scrap %d Wt %d\nFPS %d  Ping %dms" % [
-        day, _format_time(), weather.to_upper(), int(round(_ambient_temperature())), int(round(health)), int(round(body_temp)), int(round(hunger)), int(round(stamina)), int(round(thirst)),
-        level, xp, skill_points, _item_count("wood"), _item_count("stone"), _item_count("scrap"), int(round(_total_weight())), Engine.get_frames_per_second(), net_ping_ms]
+    var text := _tr("hud_line1") % [day, _format_time(), _weather_name(), int(round(_ambient_temperature()))] + "\n" \
+        + _tr("hud_line2") % [int(round(health)), int(round(body_temp)), int(round(hunger)), int(round(stamina)), int(round(thirst))] + "\n" \
+        + _tr("hud_line3") % [level, xp, skill_points, _item_count("wood"), _item_count("stone"), _item_count("scrap"), int(round(_total_weight()))] + "\n" \
+        + _tr("hud_line4") % [Engine.get_frames_per_second(), net_ping_ms]
     var status_parts: Array[String] = []
     if body_temp < 25.0:
-        status_parts.append("BONE-CHILLING COLD")
+        status_parts.append(_tr("st_cold"))
     if hunger < 25.0:
-        status_parts.append("HUNGRY")
+        status_parts.append(_tr("st_hungry"))
     if health < 35.0:
-        status_parts.append("INJURED")
+        status_parts.append(_tr("st_injured"))
     if thirst < 25.0:
-        status_parts.append("THIRSTY")
+        status_parts.append(_tr("st_thirsty"))
     if bleed_timer > 0.0:
-        status_parts.append("BLEEDING")
+        status_parts.append(_tr("st_bleeding"))
     if sick_timer > 0.0:
-        status_parts.append("SICK")
+        status_parts.append(_tr("st_sick"))
     if sprain_timer > 0.0:
-        status_parts.append("SPRAINED")
+        status_parts.append(_tr("st_sprained"))
     if wetness > 60.0:
-        status_parts.append("SOAKED")
+        status_parts.append(_tr("st_soaked"))
     if oxygen < 40.0:
-        status_parts.append("LOW O2")
+        status_parts.append(_tr("st_low_oxygen"))
     if weather == "storm":
-        status_parts.append("STORM")
+        status_parts.append(_tr("st_storm"))
     if _near_heat_source():
-        status_parts.append("WARMTH")
+        status_parts.append(_tr("st_warmth"))
     if bandage_count > 0:
-        status_parts.append("Bandage x%d" % bandage_count)
+        status_parts.append(_tr("st_bandage") % bandage_count)
     var status_text := "  |  ".join(status_parts)
     if force or text != last_hud_text or status_label.text != status_text:
         stats_label.text = text
@@ -8624,11 +9185,11 @@ func _update_hud(force: bool) -> void:
     var objective := _quest_text()
     if objective_label.text != objective:
         objective_label.text = objective
-    var hotbar := "Axe %s | Pick %s | Bow %s (%d) | Rifle %s (%d) | Coat %s" % [
-        "ON" if bool(equipment["axe"]) else "OFF", "ON" if bool(equipment["pickaxe"]) else "OFF",
-        "ON" if bool(equipment["bow"]) else "OFF", _item_count("arrows"),
-        "ON" if bool(equipment["rifle"]) else "OFF", _item_count("ammo"),
-        "ON" if bool(equipment["coat"]) else "OFF"]
+    var hotbar := _tr("hud_hotbar") % [
+        _tr("hud_on") if bool(equipment["axe"]) else _tr("hud_off"), _tr("hud_on") if bool(equipment["pickaxe"]) else _tr("hud_off"),
+        _tr("hud_on") if bool(equipment["bow"]) else _tr("hud_off"), _item_count("arrows"),
+        _tr("hud_on") if bool(equipment["rifle"]) else _tr("hud_off"), _item_count("ammo"),
+        _tr("hud_on") if bool(equipment["coat"]) else _tr("hud_off")]
     if hotbar_label.text != hotbar:
         hotbar_label.text = hotbar
     if crosshair_label != null:
@@ -8735,7 +9296,7 @@ func refresh_panel() -> void:
 
         "craft":
             panel_title.text = _tr("title_craft")
-            panel_body.text = inv_text + "\n\nWorkbench/cooking access depends on nearby stations."
+            panel_body.text = inv_text + "\n\n" + _tr("craft_station_hint")
             for recipe_v2 in _recipes():
                 var recipe: Dictionary = recipe_v2
                 var rid := str(recipe["id"])
@@ -8743,7 +9304,7 @@ func refresh_panel() -> void:
                 var disabled := not _can_afford(recipe["cost"])
                 if str(recipe.get("station", "")) != "" and not _near_station(str(recipe["station"])):
                     disabled = true
-                    label += " [near " + str(recipe["station"]) + "]"
+                    label += " " + _tr("craft_near") % _station_name(str(recipe["station"]))
                 _add_panel_button(label, func() -> void: craft_item(rid), disabled)
             _add_panel_button(_tr("back"), func() -> void: show_panel("menu"))
         "build":
@@ -8761,58 +9322,58 @@ func refresh_panel() -> void:
             for zone_v2 in zones:
                 var zone2: Dictionary = zone_v2
                 var zid := str(zone2["id"])
-                var zname := str(zone2["name"])
+                var zname := _zone_name(zid, str(zone2["name"]))
                 var discovered := bool(zone2["discovered"])
-                _add_panel_button(zname + ("" if discovered else " [undiscovered]"), func() -> void: fast_travel(zid), not discovered)
+                _add_panel_button(zname + ("" if discovered else " " + _tr("undiscovered_zone")), func() -> void: fast_travel(zid), not discovered)
             _add_panel_button(_tr("back"), func() -> void: show_panel("menu"))
         "journal":
             panel_title.text = _tr("title_journal")
             var lines: Array[String] = []
-            lines.append("Current: " + _quest_text())
-            lines.append("Recording found: " + ("yes" if recording_found else "no"))
-            lines.append("Glade radio repaired: " + ("yes" if radio_repaired else "no"))
-            lines.append("Radio Tower repaired: " + ("yes" if tower_repaired else "no"))
-            lines.append("Storms survived: %d" % storms_survived)
-            lines.append("Shelters built: %d" % _built_count("shelter"))
-            lines.append("Bounty: %s %d/%d" % [str(bounty.get("item", "-")).capitalize(), int(bounty.get("progress", 0)), int(bounty.get("need", 0))])
-            lines.append("Playtime: %d min | Distance: %dm | Gathered: %d | Kills: %d" % [int(elapsed / 60.0), int(stats_distance), stats_gathered, stats_kills])
-            lines.append("Achievements: %d" % achievements_done.size())
+            lines.append(_tr("journal_current") % _quest_text())
+            lines.append(_tr("journal_recording") % _tr("yes" if recording_found else "no"))
+            lines.append(_tr("journal_radio") % _tr("yes" if radio_repaired else "no"))
+            lines.append(_tr("journal_tower") % _tr("yes" if tower_repaired else "no"))
+            lines.append(_tr("journal_storms") % storms_survived)
+            lines.append(_tr("journal_shelters") % _built_count("shelter"))
+            lines.append(_tr("journal_bounty") % [_item_label(str(bounty.get("item", "-"))), int(bounty.get("progress", 0)), int(bounty.get("need", 0))])
+            lines.append(_tr("journal_stats") % [int(elapsed / 60.0), int(stats_distance), stats_gathered, stats_kills])
+            lines.append(_tr("journal_ach") % achievements_done.size())
             for ach_key in achievements_done.keys():
-                lines.append("  - " + str(ach_key))
+                lines.append("  - " + _ach_name(str(ach_key)))
             if codex.is_empty():
-                lines.append("Codex: nothing discovered yet")
+                lines.append(_tr("journal_codex_empty"))
             for cod_key in codex.keys():
-                lines.append("Codex: " + str(codex[cod_key]))
-            lines.append("Flashlight battery: %d%%" % int(round(flashlight_battery)))
+                lines.append(_tr("journal_codex") % _codex_name(str(cod_key), str(codex[cod_key])))
+            lines.append(_tr("journal_battery") % int(round(flashlight_battery)))
             for zone_v3 in zones:
                 var zone3: Dictionary = zone_v3
-                lines.append(str(zone3["name"]) + ": " + ("discovered" if bool(zone3["discovered"]) else "unknown"))
+                lines.append(_tr("journal_zone") % [_zone_name(str(zone3["id"]), str(zone3["name"])), _tr("zone_discovered" if bool(zone3["discovered"]) else "zone_unknown")])
             panel_body.text = "\n".join(lines)
             _add_panel_button(_tr("back"), func() -> void: show_panel("menu"))
         "merchant":
             panel_title.text = _tr("title_trading")
             if merchant_prices.is_empty():
                 _roll_merchant_stock()
-            var merch_lines: Array[String] = ["Scrap is currency here. Prices shift daily."]
+            var merch_lines: Array[String] = [_tr("merchant_intro")]
             for sell_item in merchant_prices.keys():
-                merch_lines.append("Buy %s: %d scrap" % [str(sell_item).capitalize(), int(merchant_prices[sell_item])])
+                merch_lines.append(_tr("merchant_buy") % [_item_label(str(sell_item)), int(merchant_prices[sell_item])])
             panel_body.text = "\n".join(merch_lines)
             if not _near_station("merchant"):
-                panel_body.text += "\n\nVisit the trading post at Hunter's Glade."
+                panel_body.text += "\n\n" + _tr("merchant_visit")
             for buy_item in merchant_prices.keys():
                 var bi := str(buy_item)
-                _add_panel_button(_tr("btn_buy") % [bi.capitalize(), int(merchant_prices[bi])], func() -> void: _merchant_buy(bi), _item_count("scrap") < int(merchant_prices[bi]))
+                _add_panel_button(_tr("btn_buy") % [_item_label(bi), int(merchant_prices[bi])], func() -> void: _merchant_buy(bi), _item_count("scrap") < int(merchant_prices[bi]))
             for sell_item2 in ["pelt", "ingot", "fat"]:
                 var si := str(sell_item2)
-                _add_panel_button(_tr("btn_sell") % [si.capitalize(), _item_count(si)], func() -> void: _merchant_sell(si), _item_count(si) <= 0)
+                _add_panel_button(_tr("btn_sell") % [_item_label(si), _item_count(si)], func() -> void: _merchant_sell(si), _item_count(si) <= 0)
             _add_panel_button(_tr("back"), func() -> void: show_panel("menu"))
         "chest":
             panel_title.text = _tr("title_chest")
             var chest_lines: Array[String] = []
             if chest_storage.is_empty():
-                chest_lines.append("Chest is empty.")
+                chest_lines.append(_tr("chest_empty"))
             for citem in chest_storage.keys():
-                chest_lines.append("%s: %d" % [str(citem).capitalize(), int(chest_storage[citem])])
+                chest_lines.append("%s: %d" % [_item_label(str(citem)), int(chest_storage[citem])])
             panel_body.text = "\n".join(chest_lines)
             _add_panel_button(_tr("btn_deposit"), func() -> void: _chest_deposit_all())
             _add_panel_button(_tr("btn_withdraw"), func() -> void: _chest_withdraw_all(), chest_storage.is_empty())
@@ -8823,25 +9384,23 @@ func refresh_panel() -> void:
             for ikey in inventory.keys():
                 var ik := str(ikey)
                 if _item_count(ik) > 0:
-                    _add_panel_button("%s x%d" % [ik.capitalize(), _item_count(ik)], func() -> void: notify(str(ITEM_DESCS.get(ik, "A useful survival item."))))
+                    _add_panel_button("%s x%d" % [_item_label(ik), _item_count(ik)], func() -> void: notify(_item_desc(ik)))
             _add_panel_button(_tr("back"), func() -> void: show_panel("menu"))
         "character":
             panel_title.text = _tr("title_character")
-            var tint_names := ["Rust Red", "Glacier Teal", "Signal Gold", "Violet"]
-            var char_lines: Array[String] = ["Preview: your survivor in the third-person view behind this panel.", "Outfit tint: " + tint_names[char_tint_idx] + " (scarf)", "Dog trust: %d" % dog_trust, "", "Equipment:"]
+            var char_lines: Array[String] = [_tr("char_preview"), _tr("char_tint") % _tint_name(char_tint_idx), _tr("char_dog_trust") % dog_trust, "", _tr("char_equipment")]
             for eq_key in ["axe", "pickaxe", "coat", "bow", "rifle", "flashlight"]:
-                char_lines.append("%s: %s" % [eq_key.capitalize(), "equipped" if bool(equipment.get(eq_key, false)) else "missing"])
+                char_lines.append("%s: %s" % [_item_label(eq_key), _tr("char_equipped" if bool(equipment.get(eq_key, false)) else "char_missing")])
             panel_body.text = "\n".join(char_lines)
             if preview_rect != null:
                 if preview_rect.get_parent() != panel_buttons:
                     panel_buttons.add_child(preview_rect)
                 preview_rect.visible = true
-            _add_panel_button("Change Tint: " + tint_names[char_tint_idx], func() -> void: _apply_char_tint(true))
+            _add_panel_button(_tr("char_change_tint") % _tint_name(char_tint_idx), func() -> void: _apply_char_tint(true))
             _add_panel_button(_tr("back"), func() -> void: show_panel("menu"))
         "mp":
             panel_title.text = _tr("title_lobby")
             var mp_lines: Array[String] = []
-            var char_names := ["Scout", "Medic", "Builder", "Tracker"]
             if mp_mode == "off":
                 mp_lines.append(_tr("mp_offline"))
                 mp_lines.append(_tr("mp_device_addr") % _mp_local_address())
@@ -8851,10 +9410,10 @@ func refresh_panel() -> void:
                 mp_lines.append(_tr("mp_connected") % mp_address)
             if not mp_last_error.is_empty():
                 mp_lines.append(mp_last_error)
-            mp_lines.append(_tr("mp_you") % [mp_my_name, char_names[char_tint_idx], _tr("mp_ready_word") if mp_ready else _tr("mp_not_ready")])
+            mp_lines.append(_tr("mp_you") % [mp_my_name, _class_name(char_tint_idx), _tr("mp_ready_word") if mp_ready else _tr("mp_not_ready")])
             for pid_v in mp_peers.keys():
                 var pinfo2: Dictionary = mp_peers[pid_v]
-                mp_lines.append(_tr("mp_peer") % [str(pinfo2.get("name", "Guest")), char_names[posmod(int(pinfo2.get("character", 0)), 4)], _tr("mp_ready_word") if bool(pinfo2.get("ready", false)) else _tr("mp_not_ready")])
+                mp_lines.append(_tr("mp_peer") % [str(pinfo2.get("name", "Guest")), _class_name(int(pinfo2.get("character", 0))), _tr("mp_ready_word") if bool(pinfo2.get("ready", false)) else _tr("mp_not_ready")])
             mp_lines.append(_tr("mp_sleepvotes") % mp_sleep_votes.size())
             if mp_mode == "client":
                 mp_lines.append(_tr("mp_ip_hint"))
@@ -8873,7 +9432,7 @@ func refresh_panel() -> void:
                 _add_panel_button(_tr("mp_join_ip_btn"), func() -> void: _mp_join_from_field())
             else:
                 _add_panel_button(_tr("mp_ready_toggle"), func() -> void: _mp_toggle_ready())
-                _add_panel_button(_tr("mp_character_change") % char_names[char_tint_idx], func() -> void: _mp_set_character(char_tint_idx + 1))
+                _add_panel_button(_tr("mp_character_change") % _class_name(char_tint_idx), func() -> void: _mp_set_character(char_tint_idx + 1))
                 _add_panel_button(_tr("mp_vote_sleep") + (_tr("mp_voted") if mp_sleep_vote else ""), func() -> void:
                     mp_sleep_vote = not mp_sleep_vote
                     if mp_mode != "off":
@@ -8892,10 +9451,10 @@ func refresh_panel() -> void:
             _add_panel_button(_tr("back"), func() -> void: show_panel("menu"))
         "skills":
             panel_title.text = _tr("title_skills")
-            panel_body.text = "Skill points: %d\nSurvival %d | Tracker %d | Builder %d | Marksman %d" % [skill_points, int(skills["survival"]), int(skills["tracker"]), int(skills["builder"]), int(skills["marksman"])]
+            panel_body.text = _tr("skills_header") % [skill_points, int(skills["survival"]), int(skills["tracker"]), int(skills["builder"]), int(skills["marksman"])]
             for skill_key in ["survival", "tracker", "builder", "marksman"]:
                 var sk := str(skill_key)
-                _add_panel_button(_tr("btn_train") % sk.capitalize(), func() -> void: train_skill(sk), skill_points <= 0)
+                _add_panel_button(_tr("btn_train") % _skill_name(sk), func() -> void: train_skill(sk), skill_points <= 0)
             _add_panel_button(_tr("back"), func() -> void: show_panel("menu"))
         "settings":
             panel_title.text = _tr("settings_title")
@@ -8903,8 +9462,9 @@ func refresh_panel() -> void:
             _add_group_header(_tr("grp_display"))
             _add_panel_button(_tr("lang_name") + ": " + set_language.to_upper(), func() -> void: _cycle_language())
             _add_group_header(_tr("grp_graphics"))
-            _add_panel_button(_tr("set_quality_low"), func() -> void: _set_quality("low"))
-            _add_panel_button(_tr("set_quality_med"), func() -> void: _set_quality("medium"))
+            _add_panel_button(_tr("set_quality_low"), func() -> void: _set_quality("low"); _save_settings())
+            _add_panel_button(_tr("set_quality_med"), func() -> void: _set_quality("medium"); _save_settings())
+            _add_panel_button(_tr("set_quality_high"), func() -> void: _set_quality("high"); _save_settings())
             _add_panel_button(_tr("set_render_scale") % int(round(render_scale * 100.0)), func() -> void: _cycle_render_scale())
             _add_panel_button(_tr("set_autoperf") + (_tr("set_on") if set_auto_perf else _tr("set_off")), func() -> void: _toggle_setting("auto_perf"))
             _add_panel_button(_tr("set_reset_graphics"), func() -> void: _reset_settings_category("graphics"))
@@ -8964,7 +9524,7 @@ func train_skill(skill: String) -> bool:
     skill_points -= 1
     if skill == "builder":
         _gain_xp(4)
-    notify("Skill increased: " + skill)
+    notify("Skill increased: " + _skill_name(skill))
     _update_hud(true)
     if panel.visible:
         refresh_panel()
@@ -8974,16 +9534,16 @@ func pause_game() -> void:
     if game_state != "playing":
         return
     game_state = "paused"
-    overlay_title.text = "Paused"
-    overlay_body.text = "Take a breath. The cold waits outside."
+    overlay_title.text = _tr("pause_title")
+    overlay_body.text = _tr("pause_body")
     overlay_resume_button.visible = true
     overlay.visible = true
     hide_panel()
     hide_radial()
 
 func _show_end(won: bool) -> void:
-    overlay_title.text = "Shelter Ready" if won else "The Cold Won"
-    overlay_body.text = ("You repaired the signal, built shelter, and survived the storm." if won else "Heat or food ran out. Restart and gather earlier.") + "\n\nRun statistics:\nDays survived: %d\nStorms survived: %d\nResources gathered: %d\nEnemies defeated: %d\nDistance travelled: %dm\nPlaytime: %d min" % [day, storms_survived, stats_gathered, stats_kills, int(stats_distance), int(elapsed / 60.0)]
+    overlay_title.text = _tr("end_win_title") if won else _tr("end_lose_title")
+    overlay_body.text = _tr("end_body_win" if won else "end_body_lose") % [day, storms_survived, stats_gathered, stats_kills, int(stats_distance), int(elapsed / 60.0)]
     overlay_resume_button.visible = false
     overlay.visible = true
     hide_panel()

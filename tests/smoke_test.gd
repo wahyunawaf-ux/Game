@@ -60,6 +60,8 @@ func run() -> void:
         wait_flow += 1
     check(str(game.get("flow_state")) == "menu", "main menu shown after loading (waited %d frames)" % wait_flow)
     check((game.get("menu_layer") as CanvasLayer).visible, "main menu layer visible")
+    game.set("set_language", "en")  # keep checks deterministic regardless of saved language
+    game.call("_apply_language_live")
     game.set("seen_intro", true)
     game.set("cutscene_seen", {"storm": true, "night": true, "ending": true})
     game.call("_menu_new_survival")
@@ -721,10 +723,11 @@ func run() -> void:
         if ch is Button:
             settings_texts += (ch as Button).text + "|"
     check(settings_texts.contains("TAMPILAN") or settings_texts.contains("DISPLAY"), "settings grouped panel shows group headers")
+    var lang_before := str(game.get("set_language"))
     game.call("_cycle_language")
-    check(str(game.get("set_language")) == "en", "language cycles to EN")
+    check(str(game.get("set_language")) != lang_before, "language cycles to other language")
     game.call("_cycle_language")
-    check(str(game.get("set_language")) == "id", "language cycles back to ID")
+    check(str(game.get("set_language")) == lang_before, "language cycles back")
     game.call("hide_panel")
     check(AudioServer.get_bus_index("Music") >= 0 and AudioServer.get_bus_index("SFX") >= 0, "Music/SFX audio buses exist")
     game.set("seen_intro", false)
