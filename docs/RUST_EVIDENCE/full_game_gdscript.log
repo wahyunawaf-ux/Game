@@ -1,0 +1,73 @@
+Initialize godot-rust (API v4.3.stable.official, runtime v4.3.stable.official, safeguards balanced)
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:360)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+ALSA lib confmisc.c:855:(parse_card) cannot find card '0'
+ALSA lib conf.c:5205:(_snd_config_evaluate) function snd_func_card_inum returned error: No such file or directory
+ALSA lib confmisc.c:422:(snd_func_concat) error evaluating strings
+ALSA lib conf.c:5205:(_snd_config_evaluate) function snd_func_concat returned error: No such file or directory
+ALSA lib confmisc.c:1342:(snd_func_refer) error evaluating name
+ALSA lib conf.c:5205:(_snd_config_evaluate) function snd_func_refer returned error: No such file or directory
+ALSA lib conf.c:5728:(snd_config_expand) Evaluate error: No such file or directory
+ALSA lib pcm.c:2722:(snd_pcm_open_noupdate) Unknown PCM default
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+   at: init_output_device (drivers/alsa/audio_driver_alsa.cpp:90)
+WARNING: All audio drivers failed, falling back to the dummy driver.
+     at: initialize (servers/audio_server.cpp:247)
+
+LOAD_ENGINE_READY 1202ms
+LOAD_STEP Loading terrain... 1275ms
+RUST_BENCH_FULL use_rust_terrain=false
+LOAD_STEP Growing the forest... 52ms
+LOAD_FRAME 1 422ms
+LOAD_STEP Building locations... 24ms
+LOAD_STEP Preparing the world... 2ms
+LOAD_STEP Scattering resources... 13ms
+LOAD_STEP Loading characters & wildlife... 17ms
+LOAD_FRAME 5 122ms
+LOAD_STEP Loading characters & wildlife... 19ms
+LOAD_FRAME 6 163ms
+LOAD_STEP Loading characters & wildlife... 290ms
+LOAD_FRAME 7 220ms
+LOAD_STEP Loading characters & wildlife... 164ms
+LOAD_FRAME 8 176ms
+LOAD_STEP Preparing interface... 1ms
+LOAD_FRAME 9 136ms
+LOAD_STEP Preparing interface... 52ms
+LOAD_FRAME 10 288ms
+LOAD_STEP Preparing interface... 0ms
+LOAD_FRAME 11 135ms
+LOAD_STEP Preparing interface... 17ms
+LOAD_FRAME 12 137ms
+LOAD_STEP Loading audio... 0ms
+LOAD_FRAME 13 133ms
+LOAD_STEP Loading audio... 79ms
+LOAD_FRAME 14 139ms
+LOAD_STEP Loading audio... 0ms
+LOAD_FRAME 15 131ms
+LOAD_STEP Optimizing shadows... 4ms
+LOAD_STEP Preparing menus & saves... 3ms
+LOAD_FRAME 17 168ms
+LOAD_TOTAL 6107ms weights=1701
+LOAD_MENU_READY 6107ms
+BENCH BUILD_MS=4909 frames=18
+BENCH NODES { "Node3D": 1350, "MeshInstance3D": 905, "MultiMeshInstance3D": 40, "StaticBody3D": 1, "CollisionShape3D": 57, "CharacterBody3D": 0, "Label3D": 27, "Sprite3D": 1, "particle_amount": 90 }
+BENCH MEM static=65MB tex=47.4MB
+BENCH QUALITY=medium scale3d=1
+BENCH Q=low SEC0 fps=15.6 proc_ms=83.2 phys_ms=0.2 draws=482 prims=233947 scale=0.75
+BENCH Q=low SEC1 fps=17.8 proc_ms=62.6 phys_ms=0.2 draws=482 prims=233950 scale=0.75
+BENCH Q=low SEC2 fps=17 proc_ms=67.4 phys_ms=0.2 draws=482 prims=233904 scale=0.75
+BENCH Q=medium SEC0 fps=7.9 proc_ms=143.2 phys_ms=0.2 draws=716 prims=368201 scale=1
+BENCH Q=medium SEC1 fps=7.8 proc_ms=144.2 phys_ms=0.2 draws=740 prims=377011 scale=1
+BENCH Q=medium SEC2 fps=7.6 proc_ms=144.4 phys_ms=0.2 draws=736 prims=375481 scale=1
+BENCH Q=high SEC0 fps=7.7 proc_ms=143.6 phys_ms=0.2 draws=781 prims=407804 scale=1
+BENCH Q=high SEC1 fps=8 proc_ms=135.2 phys_ms=0.2 draws=768 prims=401002 scale=1
+BENCH Q=high SEC2 fps=8 proc_ms=140.2 phys_ms=0.2 draws=749 prims=395139 scale=1
+BENCH FINAL mem=65.5MB
+WARNING: 1 RID of type "CanvasItem" was leaked.
+     at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2483)
+ERROR: 1 RID allocations of type 'N5GLES37TextureE' were leaked at exit.
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2284)
+CPU=235% user=149.32 sys=1.29 RSS_KB=700440

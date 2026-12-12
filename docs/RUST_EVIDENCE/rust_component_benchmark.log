@@ -1,0 +1,468 @@
+Initialize godot-rust (API v4.3.stable.official, runtime v4.3.stable.official, safeguards balanced)
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+
+LOAD_ENGINE_READY 326ms
+LOAD_STEP Loading terrain... 1256ms
+LOAD_STEP Growing the forest... 40ms
+LOAD_STEP Building locations... 15ms
+LOAD_STEP Preparing the world... 2ms
+LOAD_STEP Scattering resources... 10ms
+LOAD_STEP Loading characters & wildlife... 10ms
+LOAD_STEP Loading characters & wildlife... 19ms
+LOAD_STEP Loading characters & wildlife... 284ms
+LOAD_STEP Loading characters & wildlife... 166ms
+LOAD_STEP Preparing interface... 0ms
+LOAD_STEP Preparing interface... 51ms
+LOAD_STEP Preparing interface... 0ms
+LOAD_STEP Preparing interface... 16ms
+LOAD_STEP Loading audio... 0ms
+LOAD_STEP Loading audio... 80ms
+LOAD_STEP Loading audio... 0ms
+LOAD_STEP Optimizing shadows... 4ms
+LOAD_STEP Preparing menus & saves... 2ms
+LOAD_TOTAL 2389ms weights=1701
+LOAD_MENU_READY 2389ms
+RUSTBENCH engine={ "major": 4, "minor": 3, "patch": 0, "hex": 262912, "status": "stable", "build": "official", "hash": "77dcf97d82cbfe4e4615475fa52ca03da645dbd8", "timestamp": 0, "string": "4.3-stable (official)" }godot_rust=0.5.6 api=4.3
+RUSTBENCH_OUTPUT_CASE diff=0.00000047683716 chunk={ "x0": -100, "z0": -62.5, "w": 125, "h": 125, "n_x": 25, "n_z": 25, "step_x": 5, "step_z": 5, "lod": 3 }
+RUSTBENCH_CASE_GDSCRIPT { "median_us": 41368, "p95_us": 42265, "mean_us": 41511.4, "min_us": 41242, "max_us": 42396, "samples": 30, "chunk": { "x0": -100, "z0": -62.5, "w": 125, "h": 125, "n_x": 25, "n_z": 25, "step_x": 5, "step_z": 5, "lod": 3 }, "fingerprint": { "vertex_count": 3750, "checksum": 251319.498940058 }, "cpu_seconds": 1.25, "wall_seconds": 1.245488, "cpu_percent": 100.362267641278 }
+RUSTBENCH_CASE_RUST { "median_us": 1954, "p95_us": 1985, "mean_us": 1956.96666666667, "min_us": 1937, "max_us": 1993, "samples": 30, "chunk": { "x0": -100, "z0": -62.5, "w": 125, "h": 125, "n_x": 25, "n_z": 25, "step_x": 5, "step_z": 5, "lod": 3 }, "fingerprint": { "vertex_count": 3750, "checksum": 251319.498940058 }, "cpu_seconds": 0.06, "wall_seconds": 0.058808, "cpu_percent": 102.026935110869 }
+RUSTBENCH_OUTPUT_CASE diff=0.00000047683716 chunk={ "x0": 25, "z0": -62.5, "w": 125, "h": 125, "n_x": 25, "n_z": 25, "step_x": 5, "step_z": 5, "lod": 3 }
+RUSTBENCH_CASE_GDSCRIPT { "median_us": 42091, "p95_us": 42174, "mean_us": 41996.8, "min_us": 41394, "max_us": 42175, "samples": 30, "chunk": { "x0": 25, "z0": -62.5, "w": 125, "h": 125, "n_x": 25, "n_z": 25, "step_x": 5, "step_z": 5, "lod": 3 }, "fingerprint": { "vertex_count": 3750, "checksum": 407510.137533971 }, "cpu_seconds": 1.26, "wall_seconds": 1.260036, "cpu_percent": 99.9971429387732 }
+RUSTBENCH_CASE_RUST { "median_us": 1977, "p95_us": 2015, "mean_us": 1981.53333333333, "min_us": 1966, "max_us": 2016, "samples": 30, "chunk": { "x0": 25, "z0": -62.5, "w": 125, "h": 125, "n_x": 25, "n_z": 25, "step_x": 5, "step_z": 5, "lod": 3 }, "fingerprint": { "vertex_count": 3750, "checksum": 407510.137533971 }, "cpu_seconds": 0.06, "wall_seconds": 0.059516, "cpu_percent": 100.813226695342 }
+RUSTBENCH_OUTPUT_CASE diff=0.00003631237996 chunk={ "x0": -100, "z0": 62.5, "w": 125, "h": 125, "n_x": 25, "n_z": 25, "step_x": 5, "step_z": 5, "lod": 3 }
+RUSTBENCH_CASE_GDSCRIPT { "median_us": 41924, "p95_us": 42200, "mean_us": 41868.7333333333, "min_us": 41425, "max_us": 42212, "samples": 30, "chunk": { "x0": -100, "z0": 62.5, "w": 125, "h": 125, "n_x": 25, "n_z": 25, "step_x": 5, "step_z": 5, "lod": 3 }, "fingerprint": { "vertex_count": 3750, "checksum": 573224.247509726 }, "cpu_seconds": 1.26, "wall_seconds": 1.256196, "cpu_percent": 100.302818986846 }
+RUSTBENCH_CASE_RUST { "median_us": 1954, "p95_us": 1982, "mean_us": 1957.6, "min_us": 1944, "max_us": 1986, "samples": 30, "chunk": { "x0": -100, "z0": 62.5, "w": 125, "h": 125, "n_x": 25, "n_z": 25, "step_x": 5, "step_z": 5, "lod": 3 }, "fingerprint": { "vertex_count": 3750, "checksum": 573224.247509547 }, "cpu_seconds": 0.06, "wall_seconds": 0.058804, "cpu_percent": 102.033875246581 }
+RUSTBENCH_OUTPUT_CASE diff=0 chunk={ "x0": 775, "z0": 687.5, "w": 125, "h": 125, "n_x": 7, "n_z": 7, "step_x": 17.8571428571429, "step_z": 17.8571428571429, "lod": 1 }
+RUSTBENCH_CASE_GDSCRIPT { "median_us": 3219, "p95_us": 3234, "mean_us": 3220.1, "min_us": 3208, "max_us": 3235, "samples": 30, "chunk": { "x0": 775, "z0": 687.5, "w": 125, "h": 125, "n_x": 7, "n_z": 7, "step_x": 17.8571428571429, "step_z": 17.8571428571429, "lod": 1 }, "fingerprint": { "vertex_count": 294, "checksum": 364770.963666289 }, "cpu_seconds": 0.1, "wall_seconds": 0.096679, "cpu_percent": 103.435078972683 }
+RUSTBENCH_CASE_RUST { "median_us": 143, "p95_us": 153, "mean_us": 145.4, "min_us": 142, "max_us": 164, "samples": 30, "chunk": { "x0": 775, "z0": 687.5, "w": 125, "h": 125, "n_x": 7, "n_z": 7, "step_x": 17.8571428571429, "step_z": 17.8571428571429, "lod": 1 }, "fingerprint": { "vertex_count": 294, "checksum": 364770.963666289 }, "cpu_seconds": 0, "wall_seconds": 0.004395, "cpu_percent": 0 }
+RUSTBENCH_OUTPUT_CASE diff=0 chunk={ "x0": -975, "z0": -937.5, "w": 125, "h": 125, "n_x": 25, "n_z": 25, "step_x": 5, "step_z": 5, "lod": 3 }
+RUSTBENCH_CASE_GDSCRIPT { "median_us": 41647, "p95_us": 41808, "mean_us": 41586.5666666667, "min_us": 41254, "max_us": 41882, "samples": 30, "chunk": { "x0": -975, "z0": -937.5, "w": 125, "h": 125, "n_x": 25, "n_z": 25, "step_x": 5, "step_z": 5, "lod": 3 }, "fingerprint": { "vertex_count": 3750, "checksum": 5230211.64567936 }, "cpu_seconds": 1.26, "wall_seconds": 1.247736, "cpu_percent": 100.982900228895 }
+RUSTBENCH_CASE_RUST { "median_us": 1989, "p95_us": 2017, "mean_us": 1993.56666666667, "min_us": 1979, "max_us": 2032, "samples": 30, "chunk": { "x0": -975, "z0": -937.5, "w": 125, "h": 125, "n_x": 25, "n_z": 25, "step_x": 5, "step_z": 5, "lod": 3 }, "fingerprint": { "vertex_count": 3750, "checksum": 5230211.64567936 }, "cpu_seconds": 0.06, "wall_seconds": 0.059877, "cpu_percent": 100.20542111328 }
+RUSTBENCH_OUTPUT_CASE diff=0 chunk={ "x0": 900, "z0": 937.5, "w": 125, "h": 125, "n_x": 25, "n_z": 25, "step_x": 5, "step_z": 5, "lod": 3 }
+RUSTBENCH_CASE_GDSCRIPT { "median_us": 40339, "p95_us": 41017, "mean_us": 40435.4, "min_us": 40140, "max_us": 41031, "samples": 30, "chunk": { "x0": 900, "z0": 937.5, "w": 125, "h": 125, "n_x": 25, "n_z": 25, "step_x": 5, "step_z": 5, "lod": 3 }, "fingerprint": { "vertex_count": 3750, "checksum": 5740115.22559465 }, "cpu_seconds": 1.21, "wall_seconds": 1.213231, "cpu_percent": 99.7336863301384 }
+RUSTBENCH_CASE_RUST { "median_us": 1884, "p95_us": 1945, "mean_us": 1892.06666666667, "min_us": 1867, "max_us": 1993, "samples": 30, "chunk": { "x0": 900, "z0": 937.5, "w": 125, "h": 125, "n_x": 25, "n_z": 25, "step_x": 5, "step_z": 5, "lod": 3 }, "fingerprint": { "vertex_count": 3750, "checksum": 5740115.22559465 }, "cpu_seconds": 0.06, "wall_seconds": 0.05686, "cpu_percent": 105.522335561028 }
+RUSTBENCH_OUTPUT_CASE diff=0 chunk={ "x0": -1600, "z0": -1562.5, "w": 125, "h": 125, "n_x": 25, "n_z": 25, "step_x": 5, "step_z": 5, "lod": 3 }
+RUSTBENCH_CASE_GDSCRIPT { "median_us": 42021, "p95_us": 42171, "mean_us": 42030.9333333333, "min_us": 41846, "max_us": 42221, "samples": 30, "chunk": { "x0": -1600, "z0": -1562.5, "w": 125, "h": 125, "n_x": 25, "n_z": 25, "step_x": 5, "step_z": 5, "lod": 3 }, "fingerprint": { "vertex_count": 3750, "checksum": 8874733.8465196 }, "cpu_seconds": 1.27, "wall_seconds": 1.26107, "cpu_percent": 100.708128811248 }
+RUSTBENCH_CASE_RUST { "median_us": 1974, "p95_us": 2009, "mean_us": 1978.1, "min_us": 1959, "max_us": 2042, "samples": 30, "chunk": { "x0": -1600, "z0": -1562.5, "w": 125, "h": 125, "n_x": 25, "n_z": 25, "step_x": 5, "step_z": 5, "lod": 3 }, "fingerprint": { "vertex_count": 3750, "checksum": 8874733.8465196 }, "cpu_seconds": 0.06, "wall_seconds": 0.059436, "cpu_percent": 100.948919846558 }
+RUSTBENCH_OUTPUT_CASE diff=0 chunk={ "x0": 1525, "z0": 1437.5, "w": 75, "h": 125, "n_x": 15, "n_z": 25, "step_x": 5, "step_z": 5, "lod": 3 }
+RUSTBENCH_CASE_GDSCRIPT { "median_us": 24764, "p95_us": 24835, "mean_us": 24773.0666666667, "min_us": 24693, "max_us": 24916, "samples": 30, "chunk": { "x0": 1525, "z0": 1437.5, "w": 75, "h": 125, "n_x": 15, "n_z": 25, "step_x": 5, "step_z": 5, "lod": 3 }, "fingerprint": { "vertex_count": 2250, "checksum": 5369316.3876737 }, "cpu_seconds": 0.74, "wall_seconds": 0.743316, "cpu_percent": 99.5538909427485 }
+RUSTBENCH_CASE_RUST { "median_us": 1167, "p95_us": 1196, "mean_us": 1169.06666666667, "min_us": 1149, "max_us": 1197, "samples": 30, "chunk": { "x0": 1525, "z0": 1437.5, "w": 75, "h": 125, "n_x": 15, "n_z": 25, "step_x": 5, "step_z": 5, "lod": 3 }, "fingerprint": { "vertex_count": 2250, "checksum": 5369316.3876737 }, "cpu_seconds": 0.03, "wall_seconds": 0.035138, "cpu_percent": 85.3776538220711 }
+RUSTBENCH_OUTPUT_CASE diff=0 chunk={ "x0": -1475, "z0": -1437.5, "w": 125, "h": 125, "n_x": 7, "n_z": 7, "step_x": 17.8571428571429, "step_z": 17.8571428571429, "lod": 1 }
+RUSTBENCH_CASE_GDSCRIPT { "median_us": 3287, "p95_us": 3361, "mean_us": 3297.66666666667, "min_us": 3266, "max_us": 3418, "samples": 30, "chunk": { "x0": -1475, "z0": -1437.5, "w": 125, "h": 125, "n_x": 7, "n_z": 7, "step_x": 17.8571428571429, "step_z": 17.8571428571429, "lod": 1 }, "fingerprint": { "vertex_count": 294, "checksum": 638644.592053621 }, "cpu_seconds": 0.09, "wall_seconds": 0.099033, "cpu_percent": 90.878797976432 }
+RUSTBENCH_CASE_RUST { "median_us": 147, "p95_us": 156, "mean_us": 148.566666666667, "min_us": 146, "max_us": 156, "samples": 30, "chunk": { "x0": -1475, "z0": -1437.5, "w": 125, "h": 125, "n_x": 7, "n_z": 7, "step_x": 17.8571428571429, "step_z": 17.8571428571429, "lod": 1 }, "fingerprint": { "vertex_count": 294, "checksum": 638644.592053621 }, "cpu_seconds": 0, "wall_seconds": 0.00449, "cpu_percent": 0 }
+RUSTBENCH_OUTPUT_CASE diff=0 chunk={ "x0": 1400, "z0": 1312.5, "w": 125, "h": 125, "n_x": 13, "n_z": 13, "step_x": 9.61538461538461, "step_z": 9.61538461538461, "lod": 2 }
+RUSTBENCH_CASE_GDSCRIPT { "median_us": 11215, "p95_us": 11300, "mean_us": 11223.3, "min_us": 11186, "max_us": 11304, "samples": 30, "chunk": { "x0": 1400, "z0": 1312.5, "w": 125, "h": 125, "n_x": 13, "n_z": 13, "step_x": 9.61538461538461, "step_z": 9.61538461538461, "lod": 2 }, "fingerprint": { "vertex_count": 1014, "checksum": 2243012.50457605 }, "cpu_seconds": 0.33, "wall_seconds": 0.336815, "cpu_percent": 97.9766340572718 }
+RUSTBENCH_CASE_RUST { "median_us": 500, "p95_us": 536, "mean_us": 504.5, "min_us": 489, "max_us": 540, "samples": 30, "chunk": { "x0": 1400, "z0": 1312.5, "w": 125, "h": 125, "n_x": 13, "n_z": 13, "step_x": 9.61538461538461, "step_z": 9.61538461538461, "lod": 2 }, "fingerprint": { "vertex_count": 1014, "checksum": 2243012.50457605 }, "cpu_seconds": 0.01, "wall_seconds": 0.015175, "cpu_percent": 65.8978583196149 }
+RUSTBENCH_SUMMARY_GDSCRIPT_ALL_SAMPLES { "median_us": 41031, "p95_us": 42156, "mean_us": 29194.3966666667, "min_us": 3208, "max_us": 42396, "samples": 300 }
+RUSTBENCH_SUMMARY_RUST_ALL_SAMPLES { "median_us": 1937, "p95_us": 1997, "mean_us": 1372.73666666667, "min_us": 142, "max_us": 2042, "samples": 300 }
+RUSTBENCH_OUTPUT max_diff=0.00003631237996vertex_counts=[3750, 3750, 3750, 294, 3750, 3750, 3750, 2250, 294, 1014]
+RUSTBENCH_MEM static_before=90446048static_after=90465832
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+ERROR: Parameter "m" is null.
+   at: mesh_get_surface_count (servers/rendering/dummy/storage/mesh_storage.h:120)
+WARNING: 1 RID of type "CanvasItem" was leaked.
+     at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2483)
+ERROR: 1 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2284)

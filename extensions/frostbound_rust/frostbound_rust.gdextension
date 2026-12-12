@@ -1,0 +1,12 @@
+[configuration]
+entry_symbol = "gdext_rust_init"
+compatibility_minimum = 4.3
+reloadable = true
+
+[libraries]
+linux.x86_64 = "res://extensions/frostbound_rust/libfrostbound_rust.so"
+linux.debug.x86_64 = "res://extensions/frostbound_rust/libfrostbound_rust.so"
+linux.release.x86_64 = "res://extensions/frostbound_rust/libfrostbound_rust.so"
+
+; Android ARM64 / Windows / macOS libraries are not built. GDScript fallback remains active.
+; FrostboundRustTerrain calls must check ClassDB.class_exists before use.

@@ -1577,6 +1577,7 @@ func _plank_texture() -> ImageTexture:
 
 var terrain_stream_active: Dictionary = {}
 var terrain_stream_material: StandardMaterial3D
+var use_rust_terrain := true  # Rust hot path when GDExtension is available; automatic GDScript fallback
 var terrain_ground_body: StaticBody3D
 var terrain_stream_queue: Array = []
 var terrain_stream_last_center := Vector2i(-9999, -9999)
@@ -1673,21 +1674,29 @@ func _terrain_vertex_color(p2: Vector2) -> Color:
             color = Color(0.38, 0.41, 0.47)
     return color
 
-func _build_terrain_chunk(ix: int, iz: int, lod: int) -> void:
-    var id := _terrain_chunk_id(ix, iz)
-    _unload_terrain_chunk(id)
-    var bounds := _terrain_chunk_bounds(ix, iz)
-    var x0: float = bounds.position.x
-    var z0: float = bounds.position.y
-    var w: float = bounds.size.x
-    var h: float = bounds.size.y
-    var lod_clamped := clampi(lod, 1, 3)
-    var full_step := CHUNK_SIZE_M / float(TERRAIN_FULL_STEPS_PER_CHUNK)
-    var detail_divisor := 1.0 if lod_clamped == 3 else (2.0 if lod_clamped == 2 else 4.0)
-    var n_x := maxi(1, int(ceil(w / (full_step * detail_divisor))))
-    var n_z := maxi(1, int(ceil(h / (full_step * detail_divisor))))
-    var step_x := w / float(n_x)
-    var step_z := h / float(n_z)
+func _rust_terrain_available() -> bool:
+    return bool(use_rust_terrain) and ClassDB.class_exists("FrostboundRustTerrain")
+
+func _build_terrain_chunk_mesh(x0: float, z0: float, w: float, h: float, n_x: int, n_z: int, step_x: float, step_z: float, lod: int) -> ArrayMesh:
+    var mesh := ArrayMesh.new()
+    if _rust_terrain_available():
+        var rust = ClassDB.instantiate("FrostboundRustTerrain")
+        var zone_pos := PackedVector3Array()
+        var zone_base_y := PackedFloat32Array()
+        for zone_v in zones:
+            var zone: Dictionary = zone_v
+            var zp: Vector3 = zone["pos"]
+            zone_pos.append(zp)
+            zone_base_y.append(float(zone.get("base_y", 0.0)))
+        var data: Dictionary = rust.call("build_terrain_chunk_mesh", x0, z0, step_x, step_z, n_x, n_z, zone_pos, zone_base_y)
+        var arrays: Array = []
+        arrays.resize(Mesh.ARRAY_MAX)
+        arrays[Mesh.ARRAY_VERTEX] = data.get("vertices", PackedVector3Array())
+        arrays[Mesh.ARRAY_NORMAL] = data.get("normals", PackedVector3Array())
+        arrays[Mesh.ARRAY_COLOR] = data.get("colors", PackedColorArray())
+        arrays[Mesh.ARRAY_TEX_UV] = data.get("uvs", PackedVector2Array())
+        mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+        return mesh
     var st := SurfaceTool.new()
     st.begin(Mesh.PRIMITIVE_TRIANGLES)
     var tris := [0, 1, 2, 0, 2, 3]
@@ -1705,7 +1714,24 @@ func _build_terrain_chunk(ix: int, iz: int, lod: int) -> void:
                 st.set_uv(Vector2(p2.x, p2.y) / 10.0)
                 st.set_normal(_terrain_normal(p2.x, p2.y))
                 st.add_vertex(Vector3(p2.x, ground_y(p2.x, p2.y), p2.y))
-    var mesh := st.commit()
+    return st.commit()
+
+func _build_terrain_chunk(ix: int, iz: int, lod: int) -> void:
+    var id := _terrain_chunk_id(ix, iz)
+    _unload_terrain_chunk(id)
+    var bounds := _terrain_chunk_bounds(ix, iz)
+    var x0: float = bounds.position.x
+    var z0: float = bounds.position.y
+    var w: float = bounds.size.x
+    var h: float = bounds.size.y
+    var lod_clamped := clampi(lod, 1, 3)
+    var full_step := CHUNK_SIZE_M / float(TERRAIN_FULL_STEPS_PER_CHUNK)
+    var detail_divisor := 1.0 if lod_clamped == 3 else (2.0 if lod_clamped == 2 else 4.0)
+    var n_x := maxi(1, int(ceil(w / (full_step * detail_divisor))))
+    var n_z := maxi(1, int(ceil(h / (full_step * detail_divisor))))
+    var step_x := w / float(n_x)
+    var step_z := h / float(n_z)
+    var mesh := _build_terrain_chunk_mesh(x0, z0, w, h, n_x, n_z, step_x, step_z, lod_clamped)
     mesh.surface_set_material(0, _terrain_material())
     var render_chunk := MeshInstance3D.new()
     render_chunk.name = "SnowTerrain_%d_%d" % [ix, iz]
