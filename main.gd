@@ -5953,17 +5953,103 @@ func _update_dog(delta: float) -> void:
                     dog_anim_player.play(want_anim)
     _resolve_obstacles(dog, 0.34)
 
-func _ambient_temperature() -> float:
+func _world_temperature_at(location: Vector3) -> float:
     var daylight := clampf(sin((time_hours - 6.0) / 12.0 * PI), 0.0, 1.0)
-    var temp := lerpf(-30.0, -13.0, daylight)
-    if weather == "storm":
-        temp -= 9.0
+    # Configurable daily curve: coolest before dawn, warmer day/sunset, cooling night; baseline Frostbound cold.
+    var dawn_offset := 0.18 * sin((time_hours - 4.0) / 24.0 * TAU)
+    var temp := lerpf(-30.0, -13.0, daylight) + dawn_offset
+    match weather:
+        "cloudy": temp += 1.5 * weather_intensity  # clouds retain heat at night, slightly shade sun
+        "light_snow": temp -= 1.5 * weather_intensity
+        "snow": temp -= 3.0 * weather_intensity
+        "storm": temp -= 9.0 * weather_intensity
+        "wind": temp -= clampf(wind_speed * 0.35, 0.0, 4.0)
+        "local_fog": temp -= 0.5 * weather_intensity
+    if daylight < 0.25 and weather in ["cloudy", "storm", "snow", "light_snow"]:
+        temp += 1.0 * weather_intensity
+    var elevation := maxf(0.0, ground_y(location.x, location.z))
+    temp -= elevation * 0.035  # higher elevation cooler, per km-scale outdoor profile
+    var biome := _biome_at(location.x, location.z)
+    match biome:
+        "mountain": temp -= 3.5
+        "valley": temp += 1.5
+        "frozen_lake": temp -= 1.5
+        "windy_plains": temp -= clampf(wind_speed * 0.25, 0.0, 3.0)
+        "open_snow": temp -= 0.5
+        _: pass
+    # Indoor/shelter reduces exposure to exterior weather but isn't an automatic heater.
+    var sheltered := _is_sheltered_at(location)
+    if sheltered:
+        var outside_exposure := clampf(weather_intensity * 0.5 + wind_speed * 0.03, 0.0, 0.75)
+        temp = lerpf(temp, temp + 3.0, 1.0 - outside_exposure)  # shelter reduces cooling/wind loss; no magic +heat
+    return temp
+
+func _ambient_temperature() -> float:
+    var location := player.position if player != null else Vector3.ZERO
+    var temp := _world_temperature_at(location)
     var zone_id := _zone_at_player()
     if zone_id == "bone_cave":
         temp -= 4.0
     elif zone_id == "meteor":
         temp -= 2.0
     return temp
+
+func _is_sheltered_at(location: Vector3) -> bool:
+    for built_v in built_objects:
+        var built: Dictionary = built_v
+        var bpos: Vector3 = built["pos"]
+        var bid := str(built.get("id", ""))
+        var radius := 5.0 if bid == "shelter" else (4.0 if bid == "roof" else (4.0 if bid == "bed" else 0.0))
+        if radius > 0.0 and bpos.distance_to(location) < radius:
+            return true
+    return false
+
+func _near_heat_source_at(location: Vector3) -> bool:
+    if player == null:
+        return false
+    var saved_player := player
+    # _near_heat_source uses global player; location variant checks same heat source lists for temperature queries.
+    for source_v in heat_sources:
+        var source: Dictionary = source_v
+        if float(source.get("fuel", 0.0)) <= 0.0:
+            continue
+        var pos: Vector3 = source["pos"]
+        if pos.distance_to(location) <= float(source["radius"]):
+            return true
+    for built_v in built_objects:
+        var built: Dictionary = built_v
+        if str(built["id"]) == "shelter":
+            var pos2: Vector3 = built["pos"]
+            if pos2.distance_to(location) <= 6.0:
+                return true
+    return false
+
+func _exposure_factor() -> float:
+    var exposure := 1.0 + weather_intensity * 0.45 + clampf(wind_speed * 0.045, 0.0, 0.45)
+    if humidity > 0.65:
+        exposure += (humidity - 0.65) * 0.25
+    if bool(equipment.get("coat", false)):
+        exposure *= 0.72
+    if _is_sheltered_at(player.position if player != null else Vector3.ZERO):
+        exposure *= 0.55
+    if _near_heat_source():
+        exposure *= 0.45
+    if wetness > 40.0:
+        exposure *= 1.0 + wetness / 200.0
+    return clampf(exposure, 0.25, 2.5)
+
+func _feels_like_temperature() -> float:
+    var ambient := _ambient_temperature()
+    var feels := ambient - clampf(wind_speed * 0.32, 0.0, 6.0) * (1.0 - (0.35 if bool(equipment.get("coat", false)) else 0.0))
+    if wetness > 40.0:
+        feels -= (wetness - 40.0) * 0.025
+    if bool(equipment.get("coat", false)):
+        feels += 4.0
+    if _near_heat_source():
+        feels += 10.0
+    if _is_sheltered_at(player.position if player != null else Vector3.ZERO):
+        feels = lerpf(feels, ambient + 1.5, 0.25)
+    return feels
 
 func _near_heat_source() -> bool:
     for source_v in heat_sources:
@@ -5982,30 +6068,18 @@ func _near_heat_source() -> bool:
     return false
 
 func _update_survival(delta: float) -> void:
-    var cold_drain := 1.55 - float(skills.get("survival", 0)) * 0.12
-    if bool(equipment.get("coat", false)):
-        cold_drain *= 0.62
-    var near_shelter := false
-    for built_v in built_objects:
-        var built_s: Dictionary = built_v
-        if str(built_s.get("id", "")) == "shelter" and (built_s["pos"] as Vector3).distance_to(player.position) < 5.0:
-            near_shelter = true
-            break
-        if str(built_s.get("id", "")) == "roof" and (built_s["pos"] as Vector3).distance_to(player.position) < 4.0:
-            near_shelter = true
-            break
-    if near_shelter:
-        cold_drain *= 0.75
-    if wetness > 40.0:
-        cold_drain *= 1.0 + wetness / 200.0
-    var effective_temp := _ambient_temperature() + (10.0 if bool(equipment.get("coat", false)) else 0.0)
+    var cold_drain := (1.55 - float(skills.get("survival", 0)) * 0.12) * _exposure_factor()
+    var near_shelter := _is_sheltered_at(player.position if player != null else Vector3.ZERO)
+    var effective_temp := _feels_like_temperature()
     if _near_heat_source():
-        body_temp = minf(100.0, body_temp + delta * 13.0)
+        body_temp = minf(100.0, body_temp + delta * 13.0 * clampf((body_temp - effective_temp + 12.0) / 24.0, 0.25, 1.0))
     else:
         var drain := cold_drain
         if effective_temp < -28.0:
             drain += 0.9
-        body_temp = maxf(0.0, body_temp - delta * drain)
+        # Temperature rate scales gradually rather than applying random or instant extreme damage.
+        var temp_rate_scale := clampf(1.0 + maxf(0.0, -28.0 - effective_temp) * 0.025, 1.0, 1.8)
+        body_temp = maxf(0.0, body_temp - delta * drain * temp_rate_scale)
     hunger = maxf(0.0, hunger - delta * 0.62 * (1.5 if calories < 200.0 else 1.0) * (1.4 if sick_timer > 0.0 else 1.0))
     var sprinting_now := player_vel.length() > 5.5
     thirst = maxf(0.0, thirst - delta * (0.8 if sprinting_now else 0.45))
@@ -7572,7 +7646,7 @@ func _update_hud_redesign() -> void:
     else:
         temp_col = Color(0.95, 0.75, 0.45, 0.92)
     (hud_diamonds["temp"]["fill"] as ColorRect).color = temp_col
-    var temp_txt := "%d°C" % int(round(amb))
+    var temp_txt := _tr("hud_temp_pair") % [int(round(amb)), int(round(_feels_like_temperature()))]
     if str(hud_cache.get("temp", "")) != temp_txt:
         hud_cache["temp"] = temp_txt
         hud_temp_label.text = temp_txt
@@ -7825,6 +7899,7 @@ const TRANSLATIONS := {
     "journal_battery": {"id": "Baterai senter: %d%%", "en": "Flashlight battery: %d%%"},
     "journal_zone": {"id": "%s: %s", "en": "%s: %s"},
     "hud_map_label": {"id": "PETA", "en": "MAP"},
+    "hud_temp_pair": {"id": "%d°C terasa %d", "en": "%d°C feels %d"},
     "hud_line1": {"id": "Hari %d  %s  %s  %dC", "en": "Day %d  %s  %s  %dC"},
     "hud_line2": {"id": "Nyawa %d  Panas %d  Lapar %d  Stam %d  Air %d", "en": "HP %d  Heat %d  Food %d  Stam %d  Wtr %d"},
     "hud_line3": {"id": "Lv %d XP %d Poin %d | Kayu %d Batu %d Scrap %d Brt %d", "en": "Lv %d XP %d Sk %d | Wood %d Stone %d Scrap %d Wt %d"},
@@ -8923,8 +8998,11 @@ func _rpc_roster(entries: Array) -> void:
     if panel != null and panel.visible and panel_mode == "mp":
         refresh_panel()
 
-@rpc("any_peer", "unreliable")
+@rpc("any_peer", "reliable")
 func _rpc_weather(t: float, w: String, d: int, intensity: float = -1.0, wind: float = -1.0, wind_dir: float = -1.0, humid: float = -1.0, next_change: float = -1.0, current_storm_timer: float = -1.0, day_len: float = -1.0) -> void:
+    var remote_sender := multiplayer.get_remote_sender_id()
+    if remote_sender != -1 and mp_mode == "client" and remote_sender != 1:
+        return  # server-authoritative weather/time; reject client-originated authoritative state
     time_hours = t
     weather = w if w in WEATHER_TYPES else "clear"
     day = d
@@ -9171,6 +9249,82 @@ func _weather_display_name(w: String) -> String:
         return _tr(str(keys[w]))
     return w.capitalize()
 
+func _dynamic_fog_targets(daylight: float) -> Dictionary:
+    var location := player.position if player != null else Vector3.ZERO
+    var biome := _biome_at(location.x, location.z)
+    var night_fog := clampf(1.0 - daylight, 0.0, 1.0)
+    var early_morning := clampf(1.0 - absf(time_hours - 6.5) / 3.5, 0.0, 1.0)
+    var late_evening := clampf(1.0 - absf(time_hours - 18.0) / 3.0, 0.0, 1.0)
+    var density := 0.0032 + night_fog * 0.0024 + early_morning * humidity * 0.0024 + late_evening * humidity * 0.0014
+    var fog_end := 165.0
+    var fog_begin := 10.0
+    match biome:
+        "snowy_forest":
+            density *= 1.30
+            fog_end = 125.0
+        "valley":
+            density *= 1.45 + early_morning * 0.35
+            fog_end = 105.0
+        "frozen_lake":
+            density *= 1.35 + early_morning * 0.30
+            fog_end = 110.0
+        "mountain":
+            density *= 0.72
+            fog_end = 190.0
+            fog_begin = 14.0
+        "windy_plains":
+            density *= 0.82
+            fog_end = 180.0
+        "open_snow":
+            density *= 0.90
+            fog_end = 150.0
+    match weather:
+        "cloudy":
+            density *= 1.08 + weather_intensity * 0.12
+            fog_end *= 1.0 - weather_intensity * 0.08
+        "light_snow":
+            density *= 1.15 + weather_intensity * 0.20
+            fog_end *= 1.0 - weather_intensity * 0.12
+        "snow":
+            density *= 1.25 + weather_intensity * 0.35
+            fog_end *= 1.0 - weather_intensity * 0.20
+        "storm":
+            density *= 1.45 + weather_intensity * 0.55
+            fog_end *= 1.0 - weather_intensity * 0.45
+            fog_begin = 4.0
+        "local_fog":
+            density *= 1.55 + weather_intensity * 0.65
+            fog_end *= 1.0 - weather_intensity * 0.30
+            fog_begin = 5.0
+        "wind":
+            density *= 1.0 - clampf(wind_speed / 5.0, 0.0, 0.5) * weather_intensity
+            fog_end *= 1.0 + clampf(wind_speed / 5.0, 0.0, 0.5) * 0.20
+    density *= 0.85 + humidity * 0.35
+    density *= 1.0 - clampf(wind_speed / 12.0, 0.0, 0.35) * (1.0 if weather != "storm" else 0.4)
+    var elevation := maxf(0.0, ground_y(location.x, location.z))
+    density *= clampf(1.0 - elevation * 0.025, 0.55, 1.1)
+    fog_end *= clampf(1.0 + elevation * 0.02, 0.9, 1.25)
+    if _is_sheltered_at(location):
+        density *= 0.55
+        fog_end *= 1.25
+        fog_begin = maxf(3.0, fog_begin - 2.0)
+    # Safety: gameplay-critical near field remains readable; no full white screen-overlay.
+    fog_begin = maxf(3.0, fog_begin)
+    fog_end = maxf(fog_begin + 32.0, fog_end)
+    var base_color := Color(0.78, 0.85, 0.96)
+    if night_fog > 0.5:
+        base_color = base_color.lerp(Color(0.32, 0.42, 0.62), 0.55)
+    elif early_morning > 0.3:
+        base_color = base_color.lerp(Color(0.88, 0.91, 0.96), 0.45)
+    match weather:
+        "storm": base_color = base_color.lerp(Color(0.58, 0.68, 0.80), 0.55 * weather_intensity)
+        "snow", "light_snow": base_color = base_color.lerp(Color(0.92, 0.95, 1.0), 0.45 * weather_intensity)
+        "local_fog": base_color = base_color.lerp(Color(0.82, 0.87, 0.94), 0.45 * weather_intensity)
+        "cloudy": base_color = base_color.lerp(Color(0.72, 0.78, 0.88), 0.30 * weather_intensity)
+    var profile_multiplier := 1.12 if quality == "low" else (1.0 if quality == "medium" else 0.82)
+    density = clampf(density * profile_multiplier, 0.0008, 0.030)
+    return {"density": density, "begin": fog_begin, "end": maxf(fog_end, 48.0), "color": base_color, "sky_affect": 0.25 + weather_intensity * 0.25}
+
 func _update_time_and_weather(delta: float) -> void:
     var server_driven := mp_mode == "client"
     if not server_driven:
@@ -9234,17 +9388,13 @@ func _update_time_and_weather(delta: float) -> void:
     environment.tonemap_exposure = lerpf(0.82, 1.06, daylight) * (0.92 if weather == "storm" else 1.0)
     if moon_light != null:
         moon_light.light_energy = (1.0 - daylight) * 0.30 * (0.4 if weather == "storm" else 1.0)
-    var fog_base := 0.0038 + (1.0 - daylight) * 0.0022
-    if quality == "low":
-        fog_base += 0.0012
-    environment.fog_density = fog_base + (0.011 if weather == "storm" else 0.0)
-    var fog_end := 95.0
-    if weather == "storm":
-        fog_end = 42.0
-    elif daylight < 0.25:
-        fog_end = 58.0
-    environment.fog_depth_end = fog_end
-    environment.fog_depth_begin = 4.0 if weather == "storm" else (8.0 if daylight < 0.25 else 16.0)
+    var fog_targets := _dynamic_fog_targets(daylight)
+    var fog_k := clampf(delta / 5.0, 0.02, 0.25)  # smooth, stable transitions; no popping/flicker
+    environment.fog_density = lerpf(environment.fog_density, float(fog_targets["density"]), fog_k)
+    environment.fog_depth_end = lerpf(environment.fog_depth_end, float(fog_targets["end"]), fog_k)
+    environment.fog_depth_begin = lerpf(environment.fog_depth_begin, float(fog_targets["begin"]), fog_k)
+    environment.fog_light_color = (environment.fog_light_color as Color).lerp(fog_targets["color"], fog_k)
+    environment.fog_sky_affect = lerpf(environment.fog_sky_affect, float(fog_targets.get("sky_affect", 0.35)), fog_k)
 
 func _objective_zone_id() -> String:
     match quest_index:
