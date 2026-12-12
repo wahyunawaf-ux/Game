@@ -1,7 +1,18 @@
 extends Node3D
 
-const WORLD_HALF := 88.0
-const DAY_LENGTH := 360.0
+const WORLD_MIN_X := -1600.0
+const WORLD_MAX_X := 1600.0
+const WORLD_MIN_Z := -1562.5
+const WORLD_MAX_Z := 1562.5
+const WORLD_WIDTH_X := WORLD_MAX_X - WORLD_MIN_X
+const WORLD_WIDTH_Z := WORLD_MAX_Z - WORLD_MIN_Z
+const WORLD_AREA_M2 := WORLD_WIDTH_X * WORLD_WIDTH_Z  # exactly 10,000,000 m^2
+const WORLD_SEED := 20261212
+const WORLD_GENERATOR_VERSION := 1
+const CHUNK_SIZE_M := 125.0
+const CHUNK_COLS := int(ceil(WORLD_WIDTH_X / CHUNK_SIZE_M))
+const CHUNK_ROWS := int(ceil(WORLD_WIDTH_Z / CHUNK_SIZE_M))
+const DAY_LENGTH := 360.0  # one configurable game day in seconds; shared world clock source
 const MOVE_SPEED := 7.0
 const SPRINT_MULTIPLIER := 1.45
 
@@ -30,6 +41,71 @@ const ZONE_DEFS := [
     {"id": "meteor", "name": "Meteorites", "pos": Vector3(41.0, 0.0, 49.0), "base_y": 1.8},
     {"id": "tower", "name": "Radio Tower", "pos": Vector3(-44.0, 0.0, 44.0), "base_y": 2.2},
 ]
+
+const REGIONAL_LANDMARKS := [
+    {"id": "northwest_forest", "name": "Whispering Pines", "pos": Vector3(-1180.0, 0.0, -1080.0), "kind": "forest", "biome": "snowy_forest"},
+    {"id": "northeast_research", "name": "Frostwatch Research Post", "pos": Vector3(1120.0, 0.0, -980.0), "kind": "research", "biome": "research"},
+    {"id": "southwest_ruins", "name": "Old Hollow Ruins", "pos": Vector3(-1080.0, 0.0, 980.0), "kind": "ruins", "biome": "ruins"},
+    {"id": "southeast_industry", "name": "Iron Lantern Works", "pos": Vector3(1160.0, 0.0, 1020.0), "kind": "industrial", "biome": "industrial"},
+    {"id": "east_mountain", "name": "Cragspine Overlook", "pos": Vector3(1370.0, 0.0, 120.0), "kind": "mountain", "biome": "mountain"},
+    {"id": "west_valley", "name": "Amber Valley", "pos": Vector3(-1370.0, 0.0, -140.0), "kind": "valley", "biome": "valley"},
+    {"id": "north_lake", "name": "Mirror Ice Lake", "pos": Vector3(80.0, 0.0, -1320.0), "kind": "lake", "biome": "frozen_lake"},
+    {"id": "south_plains", "name": "Windward Plains", "pos": Vector3(-160.0, 0.0, 1260.0), "kind": "wind", "biome": "windy_plains"},
+    {"id": "north_safe", "name": "North Cabin", "pos": Vector3(-340.0, 0.0, -760.0), "kind": "safe", "biome": "safe"},
+    {"id": "south_safe", "name": "South Shelter", "pos": Vector3(350.0, 0.0, 760.0), "kind": "safe", "biome": "safe"},
+    {"id": "east_mission", "name": "Signal Relay", "pos": Vector3(760.0, 0.0, -460.0), "kind": "mission", "biome": "research"},
+    {"id": "west_cave", "name": "Frost Cavern", "pos": Vector3(-720.0, 0.0, 430.0), "kind": "cave", "biome": "mountain"},
+]
+
+const REGIONAL_NAMES_ID := {
+    "northwest_forest": "Rimba Daun Berbisik",
+    "northeast_research": "Pos Penelitian Frostwatch",
+    "southwest_ruins": "Reruntuhan Lembah Tua",
+    "southeast_industry": "Bengkel Lentera Besi",
+    "east_mountain": "Menara Pandangan Cragspine",
+    "west_valley": "Lembah Amber",
+    "north_lake": "Danau Es Cermin",
+    "south_plains": "Dataran Windward",
+    "north_safe": "Kabin Utara",
+    "south_safe": "Shelter Selatan",
+    "east_mission": "Relai Sinyal",
+    "west_cave": "Gua Es",
+}
+
+func _regional_name(id: String, fallback := "") -> String:
+    if set_language == "id" and REGIONAL_NAMES_ID.has(id):
+        return str(REGIONAL_NAMES_ID[id])
+    return fallback if fallback != "" else id.capitalize()
+
+func _biome_at(x: float, z: float) -> String:
+    var nx := (x - WORLD_MIN_X) / WORLD_WIDTH_X
+    var nz := (z - WORLD_MIN_Z) / WORLD_WIDTH_Z
+    var field := sin(nx * TAU * 1.55) * cos(nz * TAU * 1.25) + sin((nx + nz) * TAU * 0.85) * 0.45 + _hash01(floorf(nx * 12.0), floorf(nz * 12.0)) * 0.18 - 0.09
+    var elevation := sin(x * 0.0017) * cos(z * 0.0014) * 0.3
+    if field + elevation > 0.88:
+        return "mountain"
+    if field + elevation < -0.78:
+        return "valley"
+    if sin(x * 0.0041 + z * 0.0013) < -0.72 and field < -0.2:
+        return "frozen_lake"
+    if sin(nx * TAU * 3.0 + 0.4) > 0.58 and sin(nz * TAU * 2.0 - 0.3) > 0.45:
+        return "windy_plains"
+    if field < -0.15:
+        return "open_snow"
+    if field > 0.42:
+        return "snowy_forest"
+    return "snowy_forest" if _hash01(floorf(x / 300.0), floorf(z / 300.0)) > 0.28 else "open_snow"
+
+func _biome_tint(base_color: Color, p2: Vector2) -> Color:
+    var biome := _biome_at(p2.x, p2.y)
+    match biome:
+        "snowy_forest": return base_color.lerp(Color(0.62, 0.72, 0.86), 0.12)
+        "open_snow": return base_color.lerp(Color(0.98, 0.99, 1.0), 0.14)
+        "mountain": return base_color.lerp(Color(0.58, 0.66, 0.82), 0.18)
+        "valley": return base_color.lerp(Color(0.72, 0.82, 0.92), 0.12)
+        "frozen_lake": return base_color.lerp(Color(0.55, 0.72, 0.95), 0.20)
+        "windy_plains": return base_color.lerp(Color(0.94, 0.96, 1.0), 0.10)
+        _: return base_color
 
 const ZONE_NAMES := {
     "glade": ["Hunter's Glade", "Hunter's Glade"],
@@ -1469,40 +1545,60 @@ func _plank_texture() -> ImageTexture:
             img.set_pixel(x, y, c)
     return ImageTexture.create_from_image(img)
 
-func _build_terrain() -> void:
-    var step := 1.25
-    var count := int((WORLD_HALF * 2.0) / step) + 1
-    var st := SurfaceTool.new()
-    st.begin(Mesh.PRIMITIVE_TRIANGLES)
-    var path_pairs := [
-        [Vector2(0.0, 4.0), Vector2(-49.0, -41.0)],
-        [Vector2(0.0, 4.0), Vector2(49.0, -35.0)],
-        [Vector2(0.0, 4.0), Vector2(41.0, 49.0)],
-        [Vector2(0.0, 4.0), Vector2(-44.0, 44.0)],
-    ]
-    for ix in range(count - 1):
-        for iz in range(count - 1):
-            var x0 := -WORLD_HALF + float(ix) * step
-            var z0 := -WORLD_HALF + float(iz) * step
-            var corners := [
-                Vector2(x0, z0), Vector2(x0 + step, z0), Vector2(x0 + step, z0 + step), Vector2(x0, z0 + step)
-            ]
-            var tris := [0, 1, 2, 0, 2, 3]
-            for idx in tris:
-                var p2: Vector2 = corners[idx]
-                var shade := _hash01(p2.x * 0.35, p2.y * 0.35)
-                var color := COL_SNOW.lerp(Color(0.45, 0.58, 0.82), shade * 1.0)
-                if shade > 0.86:
-                    color = Color(1.0, 1.0, 1.0)
-                for pair_v in path_pairs:
-                    var pair: Array = pair_v
-                    if _distance_to_segment(p2, pair[0], pair[1]) < 1.9:
-                        color = Color(0.38, 0.41, 0.47)
-                st.set_color(color)
-                st.set_uv(Vector2(p2.x, p2.y) / 10.0)
-                st.add_vertex(Vector3(p2.x, ground_y(p2.x, p2.y), p2.y))
-    st.generate_normals()
-    var mesh := st.commit()
+var terrain_stream_active: Dictionary = {}
+var terrain_stream_material: StandardMaterial3D
+var terrain_ground_body: StaticBody3D
+var terrain_stream_queue: Array = []
+var terrain_stream_last_center := Vector2i(-9999, -9999)
+var terrain_stream_last_lod := -1
+var terrain_chunks_built_total := 0
+var terrain_chunks_unloaded_total := 0
+var terrain_hitch_samples_ms: Array = []
+const TERRAIN_FULL_STEPS_PER_CHUNK := 25  # 5 m spacing inside a 125 m chunk
+const TERRAIN_STREAM_BUDGET_PER_FRAME := 1
+
+func _terrain_chunk_cols() -> int:
+    return maxi(1, int(ceil(WORLD_WIDTH_X / CHUNK_SIZE_M)))
+
+func _terrain_chunk_rows() -> int:
+    return maxi(1, int(ceil(WORLD_WIDTH_Z / CHUNK_SIZE_M)))
+
+func _terrain_chunk_count() -> int:
+    return _terrain_chunk_cols() * _terrain_chunk_rows()
+
+func _terrain_chunk_id(ix: int, iz: int) -> String:
+    return "%d_%d" % [ix, iz]
+
+func _terrain_chunk_origin(ix: int, iz: int) -> Vector2:
+    return Vector2(WORLD_MIN_X + float(ix) * CHUNK_SIZE_M, WORLD_MIN_Z + float(iz) * CHUNK_SIZE_M)
+
+func _terrain_chunk_bounds(ix: int, iz: int) -> Rect2:
+    var o: Vector2 = _terrain_chunk_origin(ix, iz)
+    var w := minf(CHUNK_SIZE_M, WORLD_MAX_X - o.x)
+    var h := minf(CHUNK_SIZE_M, WORLD_MAX_Z - o.y)
+    return Rect2(o, Vector2(w, h))
+
+func _terrain_chunk_lod_for(ix: int, iz: int, center: Vector2i) -> int:
+    var dx: int = absi(ix - center.x)
+    var dz: int = absi(iz - center.y)
+    var d := maxi(dx, dz)
+    var profile_range: int = {"low": 1, "medium": 3, "high": 4}.get(quality, 3)
+    if d > profile_range:
+        return 0  # not loaded
+    if d <= maxi(0, profile_range - 1):
+        return 3  # highest detail near player
+    if quality == "low":
+        return 1
+    if quality == "high" and d <= profile_range - 1:
+        return 2
+    return 1
+
+func _terrain_render_radius_chunks() -> int:
+    return {"low": 1, "medium": 3, "high": 4}.get(quality, 3)
+
+func _terrain_material() -> StandardMaterial3D:
+    if terrain_stream_material != null:
+        return terrain_stream_material
     var mat := StandardMaterial3D.new()
     mat.vertex_color_use_as_albedo = true
     mat.albedo_color = Color(1.0, 1.0, 1.0)
@@ -1517,68 +1613,182 @@ func _build_terrain() -> void:
         mat.normal_scale = 1.3
     mat.texture_repeat = 1
     mat.roughness = 0.94
-    mesh.surface_set_material(0, mat)
-    var arrays := mesh.surface_get_arrays(0)
-    var t_verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-    var t_normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
-    var t_colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
-    var t_uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
-    var t_cells: Dictionary = {}
-    var t_count := t_verts.size() / 3
-    for tri in range(t_count):
-        var center := (t_verts[tri * 3] + t_verts[tri * 3 + 1] + t_verts[tri * 3 + 2]) / 3.0
-        var ckey := Vector2i(floori(center.x / 44.0), floori(center.z / 44.0))
-        if not t_cells.has(ckey):
-            t_cells[ckey] = {"v": [], "n": [], "c": [], "u": []}
-        var cell: Dictionary = t_cells[ckey]
-        var cv: Array = cell["v"]
-        var cn: Array = cell["n"]
-        var cc: Array = cell["c"]
-        var cu: Array = cell["u"]
-        for k in range(3):
-            cv.append(t_verts[tri * 3 + k])
-            cn.append(t_normals[tri * 3 + k])
-            cc.append(t_colors[tri * 3 + k])
-            cu.append(t_uvs[tri * 3 + k])
-    for tkey_v in t_cells.keys():
-        var tkey: Vector2i = tkey_v
-        var tcell: Dictionary = t_cells[tkey]
-        var carr: Array = []
-        carr.resize(Mesh.ARRAY_MAX)
-        carr[Mesh.ARRAY_VERTEX] = PackedVector3Array(tcell["v"])
-        carr[Mesh.ARRAY_NORMAL] = PackedVector3Array(tcell["n"])
-        carr[Mesh.ARRAY_COLOR] = PackedColorArray(tcell["c"])
-        carr[Mesh.ARRAY_TEX_UV] = PackedVector2Array(tcell["u"])
-        var cmesh := ArrayMesh.new()
-        cmesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, carr)
-        cmesh.surface_set_material(0, mat)
-        var terrain := MeshInstance3D.new()
-        terrain.name = "SnowTerrain_%d_%d" % [tkey.x, tkey.y]
-        terrain.mesh = cmesh
-        world.add_child(terrain)
-    var ground_body := StaticBody3D.new()
-    ground_body.name = "GroundPhysics"
-    var ground_shape := CollisionShape3D.new()
-    var hmap := HeightMapShape3D.new()
-    var hres := int(WORLD_HALF * 2.0) + 1
-    var hdata := PackedFloat32Array()
-    hdata.resize(hres * hres)
-    for iz in range(hres):
-        for ix in range(hres):
-            var gx := -WORLD_HALF + float(ix)
-            var gz := -WORLD_HALF + float(iz)
-            hdata[iz * hres + ix] = ground_y(gx, gz)
-    hmap.map_width = hres
-    hmap.map_depth = hres
-    hmap.map_data = hdata
-    ground_shape.shape = hmap
-    ground_body.add_child(ground_shape)
-    world.add_child(ground_body)
+    terrain_stream_material = mat
+    return mat
 
+func _terrain_normal(x: float, z: float) -> Vector3:
+    var e := 0.75
+    var hl := ground_y(x - e, z)
+    var hr := ground_y(x + e, z)
+    var hd := ground_y(x, z - e)
+    var hu := ground_y(x, z + e)
+    return Vector3(hl - hr, 2.0 * e, hd - hu).normalized()
+
+func _terrain_vertex_color(p2: Vector2) -> Color:
+    var shade := _hash01(p2.x * 0.35, p2.y * 0.35)
+    var color := COL_SNOW.lerp(Color(0.45, 0.58, 0.82), shade * 1.0)
+    if shade > 0.86:
+        color = Color(1.0, 1.0, 1.0)
+    color = _biome_tint(color, p2)
+    var path_pairs := [
+        [Vector2(0.0, 4.0), Vector2(-49.0, -41.0)],
+        [Vector2(0.0, 4.0), Vector2(49.0, -35.0)],
+        [Vector2(0.0, 4.0), Vector2(41.0, 49.0)],
+        [Vector2(0.0, 4.0), Vector2(-44.0, 44.0)],
+    ]
+    for pair_v in path_pairs:
+        var pair: Array = pair_v
+        if _distance_to_segment(p2, pair[0], pair[1]) < 1.9:
+            color = Color(0.38, 0.41, 0.47)
+    return color
+
+func _build_terrain_chunk(ix: int, iz: int, lod: int) -> void:
+    var id := _terrain_chunk_id(ix, iz)
+    _unload_terrain_chunk(id)
+    var bounds := _terrain_chunk_bounds(ix, iz)
+    var x0: float = bounds.position.x
+    var z0: float = bounds.position.y
+    var w: float = bounds.size.x
+    var h: float = bounds.size.y
+    var lod_clamped := clampi(lod, 1, 3)
+    var full_step := CHUNK_SIZE_M / float(TERRAIN_FULL_STEPS_PER_CHUNK)
+    var detail_divisor := 1.0 if lod_clamped == 3 else (2.0 if lod_clamped == 2 else 4.0)
+    var n_x := maxi(1, int(ceil(w / (full_step * detail_divisor))))
+    var n_z := maxi(1, int(ceil(h / (full_step * detail_divisor))))
+    var step_x := w / float(n_x)
+    var step_z := h / float(n_z)
+    var st := SurfaceTool.new()
+    st.begin(Mesh.PRIMITIVE_TRIANGLES)
+    var tris := [0, 1, 2, 0, 2, 3]
+    for ix2 in range(n_x):
+        for iz2 in range(n_z):
+            var local_x0 := x0 + float(ix2) * step_x
+            var local_z0 := z0 + float(iz2) * step_z
+            var corners := [
+                Vector2(local_x0, local_z0), Vector2(local_x0 + step_x, local_z0),
+                Vector2(local_x0 + step_x, local_z0 + step_z), Vector2(local_x0, local_z0 + step_z)
+            ]
+            for idx in tris:
+                var p2: Vector2 = corners[idx]
+                st.set_color(_terrain_vertex_color(p2))
+                st.set_uv(Vector2(p2.x, p2.y) / 10.0)
+                st.set_normal(_terrain_normal(p2.x, p2.y))
+                st.add_vertex(Vector3(p2.x, ground_y(p2.x, p2.y), p2.y))
+    var mesh := st.commit()
+    mesh.surface_set_material(0, _terrain_material())
+    var render_chunk := MeshInstance3D.new()
+    render_chunk.name = "SnowTerrain_%d_%d" % [ix, iz]
+    render_chunk.mesh = mesh
+    render_chunk.set_meta("chunk_id", id)
+    render_chunk.set_meta("chunk_coord", Vector2i(ix, iz))
+    render_chunk.set_meta("lod", lod_clamped)
+    world.add_child(render_chunk)
+    terrain_stream_active[id] = {"render": render_chunk, "physics": null, "physics_node": null, "lod": lod_clamped, "coord": Vector2i(ix, iz), "state": "Rendered", "last_used": elapsed}
+    _ensure_terrain_chunk_physics(ix, iz)
+    terrain_chunks_built_total += 1
+
+func _ensure_terrain_chunk_physics(ix: int, iz: int) -> void:
+    var id := _terrain_chunk_id(ix, iz)
+    if not terrain_stream_active.has(id):
+        return
+    var entry: Dictionary = terrain_stream_active[id]
+    if entry.get("physics", false):
+        return
+    if terrain_ground_body == null:
+        return
+    var bounds := _terrain_chunk_bounds(ix, iz)
+    var w: float = maxf(1.0, bounds.size.x)
+    var h: float = maxf(1.0, bounds.size.y)
+    var physical_n_x := maxi(1, int(ceil(w / 5.0)))
+    var physical_n_z := maxi(1, int(ceil(h / 5.0)))
+    var shape := HeightMapShape3D.new()
+    var hdata := PackedFloat32Array()
+    hdata.resize((physical_n_x + 1) * (physical_n_z + 1))
+    for iz2 in range(physical_n_z + 1):
+        var sample_z := bounds.position.y + (float(iz2) / float(physical_n_z)) * h
+        for ix2 in range(physical_n_x + 1):
+            var sample_x := bounds.position.x + (float(ix2) / float(physical_n_x)) * w
+            hdata[iz2 * (physical_n_x + 1) + ix2] = ground_y(sample_x, sample_z)
+    shape.map_width = physical_n_x + 1
+    shape.map_depth = physical_n_z + 1
+    shape.map_data = hdata
+    var collision := CollisionShape3D.new()
+    collision.name = "TerrainChunk_%s" % id
+    collision.shape = shape
+    collision.position = Vector3(bounds.position.x + w * 0.5, 0.0, bounds.position.y + h * 0.5)
+    collision.scale = Vector3(w / float(physical_n_x), 1.0, h / float(physical_n_z))
+    collision.set_meta("chunk_id", id)
+    terrain_ground_body.add_child(collision)
+    entry["physics"] = true
+    entry["physics_node"] = collision
+    entry["state"] = "Simulated"
+    terrain_stream_active[id] = entry
+
+func _unload_terrain_chunk(id: String) -> void:
+    if not terrain_stream_active.has(id):
+        return
+    var entry: Dictionary = terrain_stream_active[id]
+    var render_node: Node = entry.get("render")
+    if render_node != null and is_instance_valid(render_node):
+        render_node.queue_free()
+    var phys_node: Node = entry.get("physics_node")
+    if phys_node != null and is_instance_valid(phys_node):
+        phys_node.queue_free()
+    terrain_stream_active.erase(id)
+    terrain_chunks_unloaded_total += 1
+
+func _clear_terrain_chunks() -> void:
+    for id in terrain_stream_active.keys():
+        _unload_terrain_chunk(str(id))
+    terrain_stream_active.clear()
+    terrain_stream_last_center = Vector2i(-9999, -9999)
+    terrain_stream_last_lod = -1
+
+func _build_terrain() -> void:
+    _clear_terrain_chunks()
+    terrain_ground_body = StaticBody3D.new()
+    terrain_ground_body.name = "GroundPhysics"
+    world.add_child(terrain_ground_body)
+    var center_x := clampf(0.0, WORLD_MIN_X, WORLD_MAX_X)
+    var center_z := clampf(4.0, WORLD_MIN_Z, WORLD_MAX_Z)
+    _update_terrain_chunk_streaming(Vector3(center_x, 0.0, center_z), true)
     var lake_pos := Vector3(18.0, ground_y(18.0, 18.0) + 0.03, 18.0)
     var lake := add_cylinder(world, 6.0, 6.0, 0.08, lake_pos, COL_ICE)
     lake.name = "FrozenLake"
 
+func _update_terrain_chunk_streaming(player_pos: Vector3, force := false) -> void:
+    if terrain_ground_body == null or world == null:
+        return
+    var clamped_x := clampf(player_pos.x, WORLD_MIN_X, WORLD_MAX_X)
+    var clamped_z := clampf(player_pos.z, WORLD_MIN_Z, WORLD_MAX_Z)
+    var center_x := clampi(floori((clamped_x - WORLD_MIN_X) / CHUNK_SIZE_M), 0, _terrain_chunk_cols() - 1)
+    var center_z := clampi(floori((clamped_z - WORLD_MIN_Z) / CHUNK_SIZE_M), 0, _terrain_chunk_rows() - 1)
+    var center := Vector2i(center_x, center_z)
+    var lod_profile: int = _terrain_render_radius_chunks()
+    var rebuild := force or terrain_stream_last_center != center or terrain_stream_last_lod != lod_profile
+    if not rebuild:
+        return
+    var radius := _terrain_render_radius_chunks()
+    var wanted := {}
+    for iz in range(maxi(0, center_z - radius), mini(_terrain_chunk_rows() - 1, center_z + radius) + 1):
+        for ix in range(maxi(0, center_x - radius), mini(_terrain_chunk_cols() - 1, center_x + radius) + 1):
+            var id := _terrain_chunk_id(ix, iz)
+            var lod := _terrain_chunk_lod_for(ix, iz, center)
+            if lod <= 0:
+                continue
+            wanted[id] = lod
+            if not terrain_stream_active.has(id) or int(terrain_stream_active[id].get("lod", 0)) != lod:
+                _build_terrain_chunk(ix, iz, lod)
+            else:
+                var e: Dictionary = terrain_stream_active[id]
+                e["state"] = "Loaded"
+                e["last_used"] = elapsed
+                terrain_stream_active[id] = e
+    for id in terrain_stream_active.keys():
+        if not wanted.has(str(id)):
+            _unload_terrain_chunk(str(id))
+    terrain_stream_last_center = center
+    terrain_stream_last_lod = lod_profile
 func _zone_pos(zone_id: String) -> Vector3:
     for zone_v in zones:
         var zone: Dictionary = zone_v
@@ -2115,7 +2325,7 @@ func _build_scenery() -> void:
         var tower_color := Color(0.15, 0.23, 0.38)
         var tower_euler := Vector3(0.0, rng.randf_range(-0.08, 0.08), rng.randf_range(-0.09, 0.09))
         sky_facade_xf.append(Transform3D(Basis.from_euler(tower_euler).scaled(Vector3(bw, bh, bw)), Vector3(bx, by + bh * 0.5, bz)))
-        if absf(bx) < WORLD_HALF - 2.0 and absf(bz) < WORLD_HALF - 2.0:
+        if bx > WORLD_MIN_X + 2.0 and bx < WORLD_MAX_X - 2.0 and bz > WORLD_MIN_Z + 2.0 and bz < WORLD_MAX_Z - 2.0:
             _add_obstacle(Vector3(bx, by, bz), bw * 0.85)
         sky_plain_xf.append(Transform3D(Basis().scaled(Vector3(bw + 0.18, 0.18, bw + 0.18)), Vector3(bx, by + bh + 0.08, bz)))
         sky_plain_col.append(Color(0.55, 0.64, 0.78))
@@ -2144,7 +2354,7 @@ func _build_scenery() -> void:
         var fw := rng.randf_range(3.0, 5.4)
         var fy := ground_y(fx, fz)
         sky_facade_xf.append(Transform3D(Basis(Vector3(0.0, 0.0, 1.0), rng.randf_range(-0.04, 0.04)).scaled(Vector3(fw, fh, fw)), Vector3(fx, fy + fh * 0.5, fz)))
-        if absf(fx) < WORLD_HALF - 2.0 and absf(fz) < WORLD_HALF - 2.0:
+        if fx > WORLD_MIN_X + 2.0 and fx < WORLD_MAX_X - 2.0 and fz > WORLD_MIN_Z + 2.0 and fz < WORLD_MAX_Z - 2.0:
             _add_obstacle(Vector3(fx, fy, fz), fw * 0.85)
         sky_plain_xf.append(Transform3D(Basis().scaled(Vector3(fw + 0.2, 0.25, fw + 0.2)), Vector3(fx, fy + fh + 0.10, fz)))
         sky_plain_col.append(Color(0.50, 0.60, 0.74))
@@ -2227,6 +2437,7 @@ func _build_scenery() -> void:
         bank.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     _build_pine_multimeshes(pine_data)
     _build_scatter_multimeshes(scatter)
+    _build_regional_scenery()
 
 func _label3d(parent: Node, text: String, pos: Vector3, color := COL_TEXT) -> Label3D:
     var label := Label3D.new()
@@ -2363,6 +2574,105 @@ func _make_brazier(parent: Node, pos: Vector3) -> Node3D:
     var flame := add_cone(node, 0.24, 0.55, Vector3(0.0, 1.15, 0.0), COL_EMBER)
     flame.material_override = material_for(COL_EMBER, 0.55, 0.0, 2.0)
     return node
+
+func _build_regional_scenery() -> void:
+    var route_xf: Array = []
+    var route_col: Array = []
+    var route_origins := [Vector2(0.0, 4.0), Vector2(-49.0, -41.0), Vector2(49.0, -35.0), Vector2(41.0, 49.0), Vector2(-44.0, 44.0)]
+    var regional_cursor := 0
+    for landmark_v in REGIONAL_LANDMARKS:
+        var landmark: Dictionary = landmark_v
+        var anchor_pos: Vector3 = landmark["pos"]
+        var x: float = anchor_pos.x
+        var z: float = anchor_pos.z
+        var y: float = ground_y(x, z)
+        var pos := Vector3(x, y, z)
+        var kind := str(landmark.get("kind", "landmark"))
+        var id := str(landmark["id"])
+        var name := _regional_name(id, str(landmark["name"]))
+        var marker := _label3d(world, name, pos + Vector3(0.0, 6.0, 0.0), Color(0.82, 0.91, 1.0, 1.0))
+        marker.name = "RegionalLandmarkLabel_%s" % id
+        add_cylinder(world, 1.15, 1.25, 0.22, pos + Vector3(0.0, 0.11, 0.0), COL_STONE)
+        _add_obstacle(pos, 1.1)
+        match kind:
+            "forest":
+                for tree_i in range(8):
+                    var ang := TAU * float(tree_i) / 8.0
+                    var tx := x + cos(ang) * rng.randf_range(5.0, 14.0)
+                    var tz := z + sin(ang) * rng.randf_range(5.0, 14.0)
+                    _make_snow_pine(world, Vector3(tx, ground_y(tx, tz) - 0.04, tz), rng.randf_range(1.3, 2.4), rng.randf_range(0.0, TAU))
+                add_box(world, Vector3(3.0, 1.6, 2.0), pos + Vector3(0.0, 0.8, -4.0), COL_WOOD)
+                _add_obstacle(pos + Vector3(0.0, 0.0, -4.0), 1.8)
+            "research":
+                add_box(world, Vector3(5.0, 2.4, 4.0), pos + Vector3(0.0, 1.2, 0.0), Color(0.45, 0.52, 0.58))
+                add_cylinder(world, 0.12, 0.18, 5.0, pos + Vector3(1.8, 2.5, -1.8), COL_SCRAP)
+                add_sphere(world, 0.25, pos + Vector3(1.8, 5.1, -1.8), Color(0.95, 0.35, 0.22))
+                _add_obstacle(pos, 3.0)
+            "ruins":
+                for ruin_i in range(4):
+                    var rang := PI * float(ruin_i)
+                    add_box(world, Vector3(0.45, rng.randf_range(1.8, 4.0), 0.45), pos + Vector3(cos(rang) * 3.0, 1.2, sin(rang) * 3.0), COL_STONE)
+                add_box(world, Vector3(5.0, 0.35, 1.0), pos + Vector3(0.0, 2.5, 0.0), COL_STONE)
+                _add_obstacle(pos + Vector3(3.0, 0.0, 0.0), 0.7)
+                _add_obstacle(pos + Vector3(-3.0, 0.0, 0.0), 0.7)
+            "industrial":
+                add_box(world, Vector3(5.5, 2.0, 3.4), pos + Vector3(0.0, 1.0, 0.0), Color(0.35, 0.39, 0.42))
+                add_cylinder(world, 0.45, 0.55, 4.0, pos + Vector3(2.0, 2.0, 1.5), COL_SCRAP)
+                add_cone(world, 0.6, 0.8, pos + Vector3(2.0, 4.2, 1.5), COL_SNOW)
+                _add_obstacle(pos, 3.2)
+            "mountain":
+                add_cone(world, 5.0, 4.0, pos + Vector3(0.0, 2.0, -3.0), COL_STONE)
+                add_cone(world, 3.0, 2.8, pos + Vector3(3.5, 1.4, 1.5), COL_STONE)
+                _add_obstacle(pos + Vector3(0.0, 0.0, -3.0), 3.5)
+            "valley":
+                add_box(world, Vector3(4.0, 1.0, 3.0), pos + Vector3(0.0, 0.5, 0.0), COL_WOOD)
+                for valley_i in range(6):
+                    var vang := TAU * float(valley_i) / 6.0
+                    add_cone(world, 0.35, 1.2, pos + Vector3(cos(vang) * 4.0, 0.6, sin(vang) * 4.0), Color(0.18, 0.27, 0.24))
+            "lake":
+                var ice := add_cylinder(world, 7.5, 7.5, 0.04, pos + Vector3(0.0, 0.03, 0.0), COL_ICE)
+                ice.name = "RegionalFrozenLake"
+            "wind":
+                for wind_i in range(3):
+                    add_box(world, Vector3(8.0, 0.10, 0.18), pos + Vector3(0.0, 0.35 + float(wind_i) * 0.45, float(wind_i - 1) * 1.4), COL_SCRAP)
+                _add_obstacle(pos, 2.0)
+            "safe":
+                add_box(world, Vector3(3.2, 1.8, 3.0), pos + Vector3(4.0, 0.9, 3.0), COL_WOOD)
+                _add_obstacle(pos + Vector3(4.0, 0.0, 3.0), 2.0)
+                _make_campfire(world, pos + Vector3(-2.0, 0.03, -1.5), true)
+                _add_obstacle(pos + Vector3(-2.0, 0.0, -1.5), 0.8)
+            "mission":
+                _make_radio_tower(world, pos)
+                _add_obstacle(pos, 1.0)
+            "cave":
+                add_cone(world, 5.5, 4.5, pos + Vector3(0.0, 1.0, -3.0), COL_STONE)
+                add_cone(world, 4.0, 3.4, pos + Vector3(4.0, 0.8, 2.0), COL_STONE)
+                _add_obstacle(pos + Vector3(0.0, 0.0, -3.0), 3.5)
+                _add_obstacle(pos + Vector3(4.0, 0.0, 2.0), 2.5)
+        var route_start: Vector2 = route_origins[posmod(regional_cursor, route_origins.size())]
+        var route_target := Vector2(x, z)
+        for route_i in range(18):
+            var rt := float(route_i + 1) / 20.0
+            var along := route_start.lerp(route_target, rt)
+            var rx := along.x
+            var rz := along.y
+            route_xf.append(Transform3D(Basis().scaled(Vector3(0.24, 0.045, 0.24)), Vector3(rx, ground_y(rx, rz) + 0.12, rz)))
+            route_col.append(Color(0.45, 0.56, 0.72))
+        regional_cursor += 1
+    if not route_xf.is_empty():
+        _build_regional_routes({"sph_xf": route_xf, "sph_col": route_col})
+
+func _build_regional_routes(route_scatter: Dictionary) -> void:
+    var sphere_mesh := SphereMesh.new()
+    sphere_mesh.radius = 1.0
+    sphere_mesh.height = 1.0
+    sphere_mesh.radial_segments = 8
+    sphere_mesh.rings = 4
+    var mat := StandardMaterial3D.new()
+    mat.vertex_color_use_as_albedo = true
+    mat.roughness = 0.9
+    sphere_mesh.material = mat
+    _build_simple_multimesh(sphere_mesh, route_scatter["sph_xf"], route_scatter["sph_col"], "RegionalRoutes", false)
 
 func _make_tent(parent: Node, pos: Vector3, rot_y: float, color: Color) -> Node3D:
     var node := Node3D.new()
@@ -3895,8 +4205,8 @@ func _world_position_ahead(distance: float) -> Vector3:
         dir = Vector3(0.0, 0.0, -1.0)
     dir = dir.normalized()
     var pos := base + dir * distance
-    pos.x = clampf(pos.x, -WORLD_HALF + 2.0, WORLD_HALF - 2.0)
-    pos.z = clampf(pos.z, -WORLD_HALF + 2.0, WORLD_HALF - 2.0)
+    pos.x = clampf(pos.x, WORLD_MIN_X + 2.0, WORLD_MAX_X - 2.0)
+    pos.z = clampf(pos.z, WORLD_MIN_Z + 2.0, WORLD_MAX_Z - 2.0)
     pos.y = ground_y(pos.x, pos.z)
     return pos
 
@@ -5406,8 +5716,8 @@ func _resolve_obstacles(node: Node3D, radius: float) -> void:
             var push := delta.normalized() * (min_dist - d)
             node.position.x += push.x
             node.position.z += push.y
-    node.position.x = clampf(node.position.x, -WORLD_HALF + 1.5, WORLD_HALF - 1.5)
-    node.position.z = clampf(node.position.z, -WORLD_HALF + 1.5, WORLD_HALF - 1.5)
+    node.position.x = clampf(node.position.x, WORLD_MIN_X + 1.5, WORLD_MAX_X - 1.5)
+    node.position.z = clampf(node.position.z, WORLD_MIN_Z + 1.5, WORLD_MAX_Z - 1.5)
     node.position.y = ground_y(node.position.x, node.position.z)
 
 func _player_drive_anim(anim_name: String) -> void:
@@ -5947,8 +6257,8 @@ func _update_night_spawner(delta: float) -> void:
     if active_count >= 12:
         return
     var ang := rng.randf_range(0.0, TAU)
-    var sx := clampf(player.position.x + cos(ang) * 18.0, -WORLD_HALF + 4.0, WORLD_HALF - 4.0)
-    var sz := clampf(player.position.z + sin(ang) * 18.0, -WORLD_HALF + 4.0, WORLD_HALF - 4.0)
+    var sx := clampf(player.position.x + cos(ang) * 18.0, WORLD_MIN_X + 4.0, WORLD_MAX_X - 4.0)
+    var sz := clampf(player.position.z + sin(ang) * 18.0, WORLD_MIN_Z + 4.0, WORLD_MAX_Z - 4.0)
     _spawn_enemy("wolf", Vector3(sx, ground_y(sx, sz), sz), "night")
     notify("Night wolves are gathering...")
 
@@ -8066,8 +8376,8 @@ func _on_worldmap_input(event: InputEvent) -> void:
         var mm := event as InputEventMouseMotion
         if mm.button_mask & MOUSE_BUTTON_MASK_LEFT:
             var scale_w := wm_zoom / 380.0
-            wm_center.x = clampf(wm_center.x - mm.relative.x * scale_w, -WORLD_HALF, WORLD_HALF)
-            wm_center.y = clampf(wm_center.y - mm.relative.y * scale_w, -WORLD_HALF, WORLD_HALF)
+            wm_center.x = clampf(wm_center.x - mm.relative.x * scale_w, WORLD_MIN_X, WORLD_MAX_X)
+            wm_center.y = clampf(wm_center.y - mm.relative.y * scale_w, WORLD_MIN_Z, WORLD_MAX_Z)
 
 func _update_worldmap() -> void:
     if not worldmap_open or worldmap_camera == null or player == null:
@@ -8148,6 +8458,19 @@ func _apply_language_live() -> void:
         var lbl := compass_letters[letter_v] as Label
         if lbl != null:
             lbl.text = _compass_letter(str(letter_v))
+    if world != null:
+        for regional_label_v in world.find_children("RegionalLandmarkLabel_*", "Label3D", true, false):
+            var regional_label := regional_label_v as Label3D
+            if regional_label == null:
+                continue
+            var landmark_id := regional_label.name.substr("RegionalLandmarkLabel_".length())
+            var landmark_name := ""
+            for landmark_v in REGIONAL_LANDMARKS:
+                var landmark: Dictionary = landmark_v
+                if str(landmark["id"]) == landmark_id:
+                    landmark_name = str(landmark["name"])
+                    break
+            regional_label.text = _regional_name(landmark_id, landmark_name)
     if cutscene_layer != null and cutscene_active:
         _retranslate_static(cutscene_layer)
         if cutscene_subtitle != null and cutscene_idx < cutscene_lines.size():
@@ -8971,6 +9294,7 @@ func _notification(what: int) -> void:
 func _process(delta: float) -> void:
     elapsed += delta
     hud_delta = delta
+    _update_terrain_chunk_streaming(player.position if player != null else Vector3.ZERO)
     if Time.get_ticks_msec() < hitstop_until_ms:
         Engine.time_scale = 0.05
     elif photo_mode:
@@ -9230,8 +9554,8 @@ func _update_hud(force: bool) -> void:
 
 func _world_to_minimap(pos: Vector3) -> Vector2:
     var size := Vector2(132.0, 132.0)
-    var u := clampf((pos.x + WORLD_HALF) / (WORLD_HALF * 2.0), 0.0, 1.0)
-    var v := clampf((pos.z + WORLD_HALF) / (WORLD_HALF * 2.0), 0.0, 1.0)
+    var u := clampf((pos.x - WORLD_MIN_X) / WORLD_WIDTH_X, 0.0, 1.0)
+    var v := clampf((pos.z - WORLD_MIN_Z) / WORLD_WIDTH_Z, 0.0, 1.0)
     return Vector2(u * (size.x - 16.0) + 8.0, v * (size.y - 16.0) + 8.0)
 
 func _update_minimap() -> void:
