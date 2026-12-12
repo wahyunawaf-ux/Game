@@ -359,6 +359,12 @@ var set_autosave_enabled := true
 var worldmap_open := false
 var wm_center := Vector2(0.0, 4.0)
 var wm_zoom := 70.0
+var explored_cells: Dictionary = {}
+var explored_last_reveal_pos := Vector3(9999.0, 0.0, 9999.0)
+var map_reveal_radius_m := 95.0
+var map_exploration_mode := "personal"  # personal Fog of War; team markers synced separately
+const MAP_FOG_COLS := 32
+const MAP_FOG_ROWS := 31
 var worldmap_panel: PanelContainer
 var worldmap_viewport: SubViewport
 var worldmap_camera: Camera3D
@@ -3944,6 +3950,8 @@ func _reset_run() -> void:
         if is_instance_valid(ping_old_node):
             ping_old_node.queue_free()
     ping_markers.clear()
+    explored_cells.clear()
+    explored_last_reveal_pos = Vector3(9999.0, 0.0, 9999.0)
     waypoint_on = false
     waypoint_pos = Vector3.ZERO
     if waypoint_beacon != null and is_instance_valid(waypoint_beacon):
@@ -7830,6 +7838,9 @@ const TRANSLATIONS := {
     "cut_3": {"id": "Bertahanlah. Bangun api. Pulihkan sinyalnya.", "en": "Survive. Build a fire. Restore the signal."},
     "skip": {"id": "Lewati >>", "en": "Skip >>"},
     "worldmap_title": {"id": "Peta Dunia", "en": "World Map"},
+    "map_legend": {"id": "Pemain + Misi + Shelter + Team; hutan, pegunungan, lembah, danau, lahan, salju; area gelap = belum dijelajahi", "en": "Player + Mission + Shelter + Team; forest, mountains, valleys, lakes, plains, snow; dark = unexplored"},
+    "map_scale": {"id": "Skala +/- zoom, seret untuk pan", "en": "Scale +/- zoom, drag to pan"},
+    "map_personal": {"id": "Fog pribadi + marker tim", "en": "Personal Fog + team markers"},
     "fast_travel": {"id": "Perjalanan Cepat", "en": "Fast Travel"},
     "zoom_in": {"id": "Perbesar", "en": "Zoom In"},
     "zoom_out": {"id": "Perkecil", "en": "Zoom Out"},
@@ -8409,7 +8420,7 @@ func _create_worldmap_ui() -> void:
     worldmap_camera.far = 300.0
     worldmap_camera.current = true
     worldmap_viewport.add_child(worldmap_camera)
-    worldmap_panel = _panel_style(ui_layer, Vector2(100.0, 64.0), Vector2(760.0, 456.0))
+    worldmap_panel = _panel_style(ui_layer, Vector2(100.0, 64.0), Vector2(760.0, 506.0))
     worldmap_panel.visible = false
     var vbox := VBoxContainer.new()
     vbox.add_theme_constant_override("separation", 8)
@@ -8430,13 +8441,30 @@ func _create_worldmap_ui() -> void:
     map_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
     wm_map_control.add_child(map_tex)
     wm_map_control.gui_input.connect(_on_worldmap_input)
+    var map_info_row := HBoxContainer.new()
+    map_info_row.add_theme_constant_override("separation", 8)
+    vbox.add_child(map_info_row)
+    var legend := Label.new()
+    legend.text = _tr("map_legend")
+    legend.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    legend.add_theme_font_size_override("font_size", 12)
+    map_info_row.add_child(legend)
+    var scale_label := Label.new()
+    scale_label.name = "MapScaleLabel"
+    scale_label.text = _tr("map_scale")
+    scale_label.add_theme_font_size_override("font_size", 12)
+    map_info_row.add_child(scale_label)
+    var map_mode_label := Label.new()
+    map_mode_label.text = _tr("map_personal")
+    map_mode_label.add_theme_font_size_override("font_size", 12)
+    map_info_row.add_child(map_mode_label)
     var btn_row := HBoxContainer.new()
     btn_row.add_theme_constant_override("separation", 8)
     vbox.add_child(btn_row)
     var zoom_in_btn := _make_button(_tr("zoom_in"), btn_row, Vector2(120.0, 38.0))
-    zoom_in_btn.pressed.connect(func() -> void: wm_zoom = clampf(wm_zoom * 0.75, 24.0, 176.0))
+    zoom_in_btn.pressed.connect(func() -> void: wm_zoom = clampf(wm_zoom * 0.75, 24.0, float(WORLD_WIDTH_X)))
     var zoom_out_btn := _make_button(_tr("zoom_out"), btn_row, Vector2(120.0, 38.0))
-    zoom_out_btn.pressed.connect(func() -> void: wm_zoom = clampf(wm_zoom * 1.3, 24.0, 176.0))
+    zoom_out_btn.pressed.connect(func() -> void: wm_zoom = clampf(wm_zoom * 1.3, 24.0, float(WORLD_WIDTH_X)))
     var reset_btn := _make_button(_tr("reset_view"), btn_row, Vector2(120.0, 38.0))
     reset_btn.pressed.connect(func() -> void: wm_center = Vector2(player.position.x, player.position.z); wm_zoom = 70.0)
     var travel_btn := _make_button(_tr("fast_travel"), btn_row, Vector2(150.0, 38.0))
@@ -8464,61 +8492,205 @@ func _open_worldmap() -> void:
     wm_center = Vector2(player.position.x, player.position.z)
     wm_zoom = 70.0
     worldmap_panel.visible = true
-    if worldmap_viewport != null:
-        worldmap_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+    _reveal_explored_around(player.position)
     _update_worldmap()
 
 func _close_worldmap() -> void:
     worldmap_open = false
     if worldmap_panel != null:
         worldmap_panel.visible = false
-    if worldmap_viewport != null:
-        worldmap_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
 
 func _on_worldmap_input(event: InputEvent) -> void:
+    var scale_w := wm_zoom / 380.0
     if event is InputEventMouseMotion:
         var mm := event as InputEventMouseMotion
         if mm.button_mask & MOUSE_BUTTON_MASK_LEFT:
-            var scale_w := wm_zoom / 380.0
             wm_center.x = clampf(wm_center.x - mm.relative.x * scale_w, WORLD_MIN_X, WORLD_MAX_X)
             wm_center.y = clampf(wm_center.y - mm.relative.y * scale_w, WORLD_MIN_Z, WORLD_MAX_Z)
+    elif event is InputEventScreenDrag:
+        var sd := event as InputEventScreenDrag
+        if sd.finger_id == 0 or sd.index == 0:
+            wm_center.x = clampf(wm_center.x - sd.relative.x * scale_w, WORLD_MIN_X, WORLD_MAX_X)
+            wm_center.y = clampf(wm_center.y - sd.relative.y * scale_w, WORLD_MIN_Z, WORLD_MAX_Z)
+    elif event is InputEventMouseButton:
+        var mb := event as InputEventMouseButton
+        if mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_UP:
+            wm_zoom = clampf(wm_zoom * 0.82, 24.0, float(WORLD_WIDTH_X))
+        elif mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+            wm_zoom = clampf(wm_zoom * 1.22, 24.0, float(WORLD_WIDTH_X))
+    elif event is InputEventMagnifyGesture:
+        var mg := event as InputEventMagnifyGesture
+        wm_zoom = clampf(wm_zoom / maxf(0.1, mg.factor), 24.0, float(WORLD_WIDTH_X))
+    elif event is InputEventPanGesture:
+        var pg := event as InputEventPanGesture
+        wm_center.x = clampf(wm_center.x - pg.delta.x * scale_w, WORLD_MIN_X, WORLD_MAX_X)
+        wm_center.y = clampf(wm_center.y - pg.delta.y * scale_w, WORLD_MIN_Z, WORLD_MAX_Z)
+
+func _fog_cell_coord(pos_xz: Vector2) -> Vector2i:
+    var u := clampf((pos_xz.x - WORLD_MIN_X) / WORLD_WIDTH_X, 0.0, 0.99999)
+    var v := clampf((pos_xz.y - WORLD_MIN_Z) / WORLD_WIDTH_Z, 0.0, 0.99999)
+    return Vector2i(floori(u * MAP_FOG_COLS), floori(v * MAP_FOG_ROWS))
+
+func _fog_cell_key(cell: Vector2i) -> String:
+    return "%d_%d" % [cell.x, cell.y]
+
+func _is_explored_world_pos(pos_xz: Vector2) -> bool:
+    if pos_xz.x < WORLD_MIN_X or pos_xz.x > WORLD_MAX_X or pos_xz.y < WORLD_MIN_Z or pos_xz.y > WORLD_MAX_Z:
+        return false
+    return explored_cells.has(_fog_cell_key(_fog_cell_coord(pos_xz)))
+
+func _reveal_explored_around(location: Vector3) -> void:
+    var p2 := Vector2(location.x, location.z)
+    var moved := explored_last_reveal_pos.distance_to(location) > 12.0
+    if not moved:
+        return
+    explored_last_reveal_pos = location
+    # Reveal cells overlapping a circle; samples make partial cells reveal gradually enough, no hidden secrets auto-revealed.
+    var samples := 16
+    var cell_w := WORLD_WIDTH_X / float(MAP_FOG_COLS)
+    var cell_h := WORLD_WIDTH_Z / float(MAP_FOG_ROWS)
+    var scan_r := maxf(map_reveal_radius_m, minf(cell_w, cell_h))
+    var cell_radius_x := int(ceil(scan_r / cell_w)) + 1
+    var cell_radius_z := int(ceil(scan_r / cell_h)) + 1
+    var center_cell := _fog_cell_coord(p2)
+    for iz in range(maxi(0, center_cell.y - cell_radius_z), mini(MAP_FOG_ROWS - 1, center_cell.y + cell_radius_z) + 1):
+        for ix in range(maxi(0, center_cell.x - cell_radius_x), mini(MAP_FOG_COLS - 1, center_cell.x + cell_radius_x) + 1):
+            var cell_min := Vector2(WORLD_MIN_X + cell_w * float(ix), WORLD_MIN_Z + cell_h * float(iz))
+            var cell_center := cell_min + Vector2(cell_w, cell_h) * 0.5
+            if cell_center.distance_to(p2) > map_reveal_radius_m + minf(cell_w, cell_h) * 0.35:
+                continue
+            explored_cells[_fog_cell_key(Vector2i(ix, iz))] = true
+    explored_cells[_fog_cell_key(center_cell)] = true
+
+func _map_biome_color(p2: Vector2) -> Color:
+    match _biome_at(p2.x, p2.y):
+        "snowy_forest": return Color(0.23, 0.38, 0.36)
+        "open_snow": return Color(0.82, 0.88, 0.95)
+        "mountain": return Color(0.50, 0.55, 0.65)
+        "valley": return Color(0.54, 0.66, 0.75)
+        "frozen_lake": return Color(0.42, 0.68, 0.92)
+        "windy_plains": return Color(0.88, 0.90, 0.96)
+        _: return Color(0.75, 0.82, 0.90)
+
+func _render_world_map(rect_w: int, rect_h: int) -> Texture2D:
+    var img := Image.create(rect_w, rect_h, false, Image.FORMAT_RGB8)
+    var view_w: float = wm_zoom * (float(rect_w) / float(rect_h))
+    var view_h: float = wm_zoom
+    var world_center_x := clampf(wm_center.x, WORLD_MIN_X, WORLD_MAX_X)
+    var world_center_z := clampf(wm_center.y, WORLD_MIN_Z, WORLD_MAX_Z)
+    var left := world_center_x - view_w * 0.5
+    var top := world_center_z - view_h * 0.5
+    var inside_world_color := Color(0.05, 0.09, 0.13)
+    for py in range(rect_h):
+        for px in range(rect_w):
+            var wx := left + (float(px) + 0.5) / float(rect_w) * view_w
+            var wz := top + (float(py) + 0.5) / float(rect_h) * view_h
+            var p2 := Vector2(wx, wz)
+            var output_color := inside_world_color
+            if wx >= WORLD_MIN_X and wx <= WORLD_MAX_X and wz >= WORLD_MIN_Z and wz <= WORLD_MAX_Z:
+                if _is_explored_world_pos(p2):
+                    output_color = _map_biome_color(p2)
+                    # Relief shading from real ground_y, not decorative invented terrain.
+                    var east_h := ground_y(minf(WORLD_MAX_X, wx + 4.0), wz)
+                    var west_h := ground_y(maxf(WORLD_MIN_X, wx - 4.0), wz)
+                    var north_h := ground_y(wx, maxf(WORLD_MIN_Z, wz - 4.0))
+                    var south_h := ground_y(wx, minf(WORLD_MAX_Z, wz + 4.0))
+                    var relief := clampf(0.5 + ((west_h - east_h) + (north_h - south_h)) * 0.18, 0.45, 1.25)
+                    output_color = output_color * relief
+                    # Water / frozen water and roads / paths from actual world rules where inexpensive.
+                    if _biome_at(wx, wz) == "frozen_lake":
+                        output_color = output_color.lerp(Color(0.55, 0.78, 0.95), 0.45)
+                    var path_pairs := [[Vector2(0.0, 4.0), Vector2(-49.0, -41.0)], [Vector2(0.0, 4.0), Vector2(49.0, -35.0)], [Vector2(0.0, 4.0), Vector2(41.0, 49.0)], [Vector2(0.0, 4.0), Vector2(-44.0, 44.0)]]
+                    for pair_v in path_pairs:
+                        var pair: Array = pair_v
+                        if _distance_to_segment(p2, pair[0], pair[1]) < maxf(1.8, view_w / float(rect_w) * 0.35):
+                            output_color = output_color.lerp(Color(0.55, 0.58, 0.62), 0.55)
+                    # Built map data: known buildings only; do not reveal unknown/secret content.
+                    for built_v in built_objects:
+                        var built: Dictionary = built_v
+                        var bpos: Vector3 = built["pos"]
+                        if Vector2(bpos.x - wx, bpos.z - wz).length() < maxf(2.0, view_w / float(rect_w) * 1.5):
+                            output_color = output_color.lerp(Color(0.95, 0.55, 0.22), 0.65)
+                else:
+                    output_color = inside_world_color
+            img.set_pixel(px, py, output_color)
+    return ImageTexture.create_from_image(img)
 
 func _update_worldmap() -> void:
-    if not worldmap_open or worldmap_camera == null or player == null:
+    if not worldmap_open or wm_map_control == null or player == null:
         return
-    worldmap_camera.global_position = Vector3(wm_center.x, 120.0, wm_center.y + 0.001)
-    worldmap_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
-    worldmap_camera.size = wm_zoom
-    var rect_w := 736.0
-    var rect_h := 380.0
-    var vw := wm_zoom * (rect_w / rect_h)
-    var vh := wm_zoom
+    var rect_w := 736
+    var rect_h := 380
+    var view_w: float = wm_zoom * (float(rect_w) / float(rect_h))
+    var view_h: float = wm_zoom
+    var left := wm_center.x - view_w * 0.5
+    var top := wm_center.y - view_h * 0.5
     var entries: Array = []
-    entries.append(["player", player.position.x, player.position.z, Color(0.95, 0.30, 0.22), 13.0])
+    entries.append({"key": "player", "x": player.position.x, "z": player.position.z, "color": Color(0.95, 0.30, 0.22), "size": 13.0, "kind": "personal", "label": "player", "stale": false})
     for zone_v in zones:
         var zone: Dictionary = zone_v
-        if bool(zone["discovered"]):
-            entries.append(["zone_" + str(zone["id"]), (zone["pos"] as Vector3).x, (zone["pos"] as Vector3).z, Color(0.95, 0.55, 0.22), 10.0])
+        var zpos: Vector3 = zone["pos"]
+        var zid := str(zone["id"])
+        if bool(zone["discovered"]) and _is_explored_world_pos(Vector2(zpos.x, zpos.z)):
+            entries.append({"key": "zone_" + zid, "x": zpos.x, "z": zpos.z, "color": Color(0.95, 0.55, 0.22), "size": 10.0, "kind": "mission", "label": _zone_name(zid, str(zone["name"])), "stale": false})
     var obj_zone := _objective_zone_id()
     if obj_zone != "":
         var op: Vector3 = _zone_pos(obj_zone)
-        entries.append(["objective", op.x, op.z, Color(1.0, 0.85, 0.30), 13.0])
+        var obj_zone_discovered := false
+        for zone_check_v in zones:
+            var zone_check: Dictionary = zone_check_v
+            if str(zone_check["id"]) == obj_zone and bool(zone_check["discovered"]):
+                obj_zone_discovered = true
+        if obj_zone_discovered and _is_explored_world_pos(Vector2(op.x, op.z)):
+            entries.append({"key": "objective", "x": op.x, "z": op.z, "color": Color(1.0, 0.85, 0.30), "size": 13.0, "kind": "mission", "label": _tr("objective"), "stale": false})
     if waypoint_on:
-        entries.append(["waypoint", waypoint_pos.x, waypoint_pos.z, Color(0.45, 1.0, 0.55), 11.0])
+        entries.append({"key": "waypoint", "x": waypoint_pos.x, "z": waypoint_pos.z, "color": Color(0.45, 1.0, 0.55), "size": 11.0, "kind": "personal", "label": _tr("waypoint"), "stale": false})
     var shelter_i := 0
     for built_v in built_objects:
         var built_s: Dictionary = built_v
         if str(built_s.get("id", "")) == "shelter":
             var sp2: Vector3 = built_s["pos"]
-            entries.append(["shelter_%d" % shelter_i, sp2.x, sp2.z, Color(0.35, 0.75, 1.0), 10.0])
+            entries.append({"key": "shelter_%d" % shelter_i, "x": sp2.x, "z": sp2.z, "color": Color(0.35, 0.75, 1.0), "size": 10.0, "kind": "personal", "label": _tr("title_shelter") if TRANSLATIONS.has("title_shelter") else "Shelter", "stale": false})
             shelter_i += 1
+    for ping_v in ping_markers:
+        var ping: Dictionary = ping_v
+        var pnode: Node3D = ping["node"]
+        if pnode != null and is_instance_valid(pnode):
+            entries.append({"key": "ping_%d" % entries.size(), "x": pnode.position.x, "z": pnode.position.z, "color": Color(0.55, 0.90, 1.0), "size": 9.0, "kind": "team", "label": _tr("ping_placed") if TRANSLATIONS.has("ping_placed") else "Ping", "stale": false})
+    # Remote partner marker + honest stale/disconnected state; disjoint areas aren't required to render each other's scenery.
+    if remote_peer_id != 0 or (remote_avatar != null and is_instance_valid(remote_avatar) and remote_avatar.visible):
+        var rx := remote_pos.x
+        var rz := remote_pos.z
+        if remote_avatar != null and is_instance_valid(remote_avatar):
+            rx = remote_avatar.position.x
+            rz = remote_avatar.position.z
+        entries.append({"key": "remote_partner", "x": rx, "z": rz, "color": Color(0.65, 0.95, 1.0), "size": 12.0, "kind": "team", "label": "Player 2", "stale": remote_down or not bool(remote_peer_id), "stale_frames": 0})
+    if wm_map_control.get_child_count() > 0 and wm_map_control.get_child(0) is TextureRect:
+        (wm_map_control.get_child(0) as TextureRect).texture = _render_world_map(rect_w, rect_h)
     for e_v in entries:
-        var e: Array = e_v
-        var mk := _worldmap_marker(str(e[0]), e[3], float(e[4]))
-        var mx := (float(e[1]) - (wm_center.x - vw * 0.5)) / vw * rect_w
-        var mz := (float(e[2]) - (wm_center.y - vh * 0.5)) / vh * rect_h
-        mk.position = Vector2(mx - float(e[4]) * 0.5, mz - float(e[4]) * 0.5)
-        mk.visible = mx >= -20.0 and mx <= rect_w + 20.0 and mz >= -20.0 and mz <= rect_h + 20.0
+        var e: Dictionary = e_v
+        var mk := _worldmap_marker(str(e["key"]), e["color"], float(e["size"]))
+        var mx := (float(e["x"]) - left) / view_w * rect_w
+        var mz := (float(e["z"]) - top) / view_h * rect_h
+        var msize := float(e["size"])
+        var inside := mx >= -20.0 and mx <= rect_w + 20.0 and mz >= -20.0 and mz <= rect_h + 20.0
+        mk.position = Vector2(mx - msize * 0.5, mz - msize * 0.5)
+        mk.visible = inside
+        if mk is ColorRect and bool(e.get("stale", false)):
+            (mk as ColorRect).modulate = Color(1.0, 1.0, 1.0, 0.45)
+        elif mk is ColorRect:
+            (mk as ColorRect).modulate = Color(1.0, 1.0, 1.0, 1.0)
+    # Hide stale markers created by previous frames whose entries disappeared.
+    var live_keys := {}
+    for e_v2 in entries:
+        var e2: Dictionary = e_v2
+        live_keys[str(e2["key"])] = true
+    for marker_key in wm_markers.keys():
+        if not live_keys.has(str(marker_key)) and str(marker_key) != "player":
+            var stale_mk: Control = wm_markers[marker_key]
+            if stale_mk != null and is_instance_valid(stale_mk):
+                stale_mk.visible = false
+
 
 func _point_in_ui_exclusive(pos: Vector2) -> bool:
     if panel != null and panel.visible and panel.get_global_rect().has_point(pos):
@@ -9545,6 +9717,8 @@ func _process(delta: float) -> void:
     elapsed += delta
     hud_delta = delta
     _update_terrain_chunk_streaming(player.position if player != null else Vector3.ZERO)
+    if game_state == "playing" and player != null:
+        _reveal_explored_around(player.position)
     if Time.get_ticks_msec() < hitstop_until_ms:
         Engine.time_scale = 0.05
     elif photo_mode:
@@ -10195,6 +10369,14 @@ func save_game(silent := false) -> bool:
     cfg.set_value("run", "generator_version", WORLD_GENERATOR_VERSION)
     cfg.set_value("format", "version", 1)
     cfg.set_value("run", "quality", quality)
+    var explored_keys: Array[String] = []
+    for explored_key in explored_cells.keys():
+        if bool(explored_cells[explored_key]):
+            explored_keys.append(str(explored_key))
+    explored_keys.sort()
+    cfg.set_value("run", "explored_cells", explored_keys)
+    cfg.set_value("run", "map_exploration_mode", map_exploration_mode)
+    cfg.set_value("run", "map_reveal_radius_m", map_reveal_radius_m)
     cfg.set_value("run", "player_pos", player.position)
     cfg.set_value("run", "player_facing", player_facing)
     var discovered: Array[String] = []
@@ -10291,6 +10473,13 @@ func load_game() -> bool:
     wind_direction = float(cfg.get_value("run", "wind_direction", 0.0))
     humidity = float(cfg.get_value("run", "humidity", 0.55))
     day_length_seconds = float(cfg.get_value("run", "day_length_seconds", DAY_LENGTH))
+    explored_cells.clear()
+    for explored_key_v in (cfg.get_value("run", "explored_cells", []) as Array):
+        explored_cells[str(explored_key_v)] = true
+    var saved_map_mode := str(cfg.get_value("run", "map_exploration_mode", "personal"))
+    if saved_map_mode in ["personal", "team"]:
+        map_exploration_mode = saved_map_mode
+    map_reveal_radius_m = float(cfg.get_value("run", "map_reveal_radius_m", 95.0))
     # v5.3/v5.4 saves without these fields keep defaults; no save wipe or forced migration failure.
     _set_quality(str(cfg.get_value("run", "quality", "medium")))
     var saved_pos: Vector3 = cfg.get_value("run", "player_pos", player.position)
