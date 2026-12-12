@@ -723,6 +723,16 @@ func run() -> void:
         if ch is Button:
             settings_texts += (ch as Button).text + "|"
     check(settings_texts.contains("TAMPILAN") or settings_texts.contains("DISPLAY"), "settings grouped panel shows group headers")
+    var upd_parts: Array = game.call("_version_parts_from_tag", "frostbound3d-v5.4")
+    check(upd_parts.size() == 2 and int(upd_parts[0]) == 5 and int(upd_parts[1]) == 4, "update tag version parsing")
+    check(str(game.call("_version_parts_string", upd_parts)) == "5.4", "update version string rebuild")
+    check(bool(game.call("_is_newer_version", [5, 5], [5, 4])), "newer version detected")
+    check(not bool(game.call("_is_newer_version", [5, 4], [5, 4])), "same version is not newer")
+    check(not bool(game.call("_is_newer_version", [5, 3, 9], [5, 4])), "older version is not newer")
+    var fake_assets: Array = [{"name": "notes.txt", "browser_download_url": "https://example.invalid/notes.txt"}, {"name": "Frostbound3D-v9.9.apk", "browser_download_url": "https://example.invalid/game.apk"}]
+    check(str(game.call("_pick_update_asset_url", fake_assets)) == "https://example.invalid/game.apk", "update asset picker finds apk")
+    check(str(game.call("_pick_update_asset_url", [])) == "", "update asset picker empty is empty")
+    check(str(game.call("_current_version_name")) == "5.4", "game version name is 5.4")
     var lang_before := str(game.get("set_language"))
     game.call("_cycle_language")
     check(str(game.get("set_language")) != lang_before, "language cycles to other language")

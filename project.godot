@@ -11,6 +11,7 @@ config_version=5
 [application]
 
 config/name="Frostbound 3D"
+config/version="5.4"
 run/main_scene="res://main.tscn"
 config/features=PackedStringArray("4.3", "Mobile")
 config/icon="res://icon.png"

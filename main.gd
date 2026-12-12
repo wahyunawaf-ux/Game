@@ -13,6 +13,12 @@ const CHUNK_SIZE_M := 125.0
 const CHUNK_COLS := int(ceil(WORLD_WIDTH_X / CHUNK_SIZE_M))
 const CHUNK_ROWS := int(ceil(WORLD_WIDTH_Z / CHUNK_SIZE_M))
 const DAY_LENGTH := 360.0  # one configurable game day in seconds; shared world clock source
+# In-game version source of truth for the update checker. Bump together with
+# export_presets.cfg version/name + version/code and project.godot config/version.
+const GAME_VERSION_NAME := "5.4"
+const GAME_VERSION_CODE := 89
+const UPDATE_RELEASES_API := "https://api.github.com/repos/wahyunawaf-ux/Game/releases/latest"
+const UPDATE_RELEASES_URL := "https://github.com/wahyunawaf-ux/Game/releases"
 const MOVE_SPEED := 7.0
 const SPRINT_MULTIPLIER := 1.45
 
@@ -643,6 +649,18 @@ var set_sensitivity := 1.0
 var set_invert_y := false
 var set_haptics := true
 var set_auto_perf := true
+var set_auto_update_check := true
+var update_http: HTTPRequest
+var update_checking := false
+var update_checked_once := false
+var update_available := false
+var update_latest_tag := ""
+var update_latest_version := ""
+var update_download_url := ""
+var update_release_name := ""
+var update_release_notes := ""
+var update_status_state := "not_checked"
+var update_origin := "menu"
 var set_high_contrast := false
 var set_big_touch := false
 var set_reduce_flashing := false
@@ -883,6 +901,8 @@ func _ready() -> void:
     else:
         _enter_main_menu()
     _update_hud(true)
+    if flow_state == "menu":
+        call_deferred("_auto_check_for_updates")
 
 func _init_inventory() -> void:
     for key in ["wood", "stone", "scrap", "cloth", "raw_meat", "cooked_meat", "fat", "pelt", "arrows", "ammo", "recording", "dirty_water", "clean_water", "ingot", "ore", "fish", "dried_meat", "herb", "wet_wood"]:
@@ -4693,12 +4713,190 @@ func _player_died() -> void:
         else:
             _enter_downed_solo()
 
+func _current_version_name() -> String:
+    var configured := str(ProjectSettings.get_setting("application/config/version", ""))
+    return configured if configured.strip_edges() != "" else GAME_VERSION_NAME
+
+func _version_parts_from_tag(tag: String) -> Array:
+    var text := tag.strip_edges().to_lower()
+    var vpos := text.rfind("v")
+    if vpos >= 0:
+        text = text.substr(vpos + 1)
+    var parts: Array[int] = []
+    for part_v in text.split("."):
+        var part := str(part_v)
+        var digits := ""
+        for i in range(part.length()):
+            var ch := part.substr(i, 1)
+            if ch.is_valid_int():
+                digits += ch
+            else:
+                break
+        if digits != "":
+            parts.append(int(digits))
+    return parts
+
+func _is_newer_version(latest: Array, current: Array) -> bool:
+    var n := maxi(latest.size(), current.size())
+    for i in range(n):
+        var a := int(latest[i]) if i < latest.size() else 0
+        var b := int(current[i]) if i < current.size() else 0
+        if a != b:
+            return a > b
+    return false
+
+func _version_parts_string(parts: Array) -> String:
+    var out := ""
+    for i in range(parts.size()):
+        if i > 0:
+            out += "."
+        out += str(int(parts[i]))
+    return out
+
+func _pick_update_asset_url(assets: Array) -> String:
+    var fallback := ""
+    for asset_v in assets:
+        if not (asset_v is Dictionary):
+            continue
+        var asset: Dictionary = asset_v
+        var asset_name := str(asset.get("name", "")).to_lower()
+        var url := str(asset.get("browser_download_url", ""))
+        if url == "" or not asset_name.ends_with(".apk"):
+            continue
+        if fallback == "":
+            fallback = url
+        if asset_name.contains("frostbound") and not asset_name.contains("debug"):
+            return url
+    return fallback
+
+func _update_status_text() -> String:
+    match update_status_state:
+        "checking":
+            return _tr("update_status_checking")
+        "up_to_date":
+            return _tr("update_status_up_to_date") % _current_version_name()
+        "available":
+            return _tr("update_status_available") % update_latest_version
+        "failed":
+            return _tr("update_status_failed")
+        _:
+            return _tr("update_status_not_checked")
+
+func _show_update_panel() -> void:
+    if flow_state == "menu" and ui_layer != null:
+        ui_layer.visible = true
+    show_panel("update")
+
+func _update_back() -> void:
+    if update_origin == "settings" and flow_state == "gameplay":
+        show_panel("settings")
+    elif flow_state == "menu":
+        hide_panel()
+        if ui_layer != null:
+            ui_layer.visible = false
+        _enter_main_menu()
+    else:
+        show_panel("menu")
+
+func _open_update_url() -> void:
+    var url := update_download_url if update_download_url.strip_edges() != "" else UPDATE_RELEASES_URL
+    var err := OS.shell_open(url)
+    print("UPDATE_OPEN url=", url, " result=", err)
+    if err == OK:
+        notify(_tr("update_opening_browser"))
+
+func _finish_update_failed(manual: bool) -> void:
+    update_checking = false
+    update_checked_once = true
+    update_status_state = "failed"
+    print("UPDATE_CHECK failed")
+    if manual:
+        notify(_tr("update_failed_notify"))
+    if panel != null and panel.visible and panel_mode == "settings":
+        refresh_panel()
+
+func _auto_check_for_updates() -> void:
+    if not set_auto_update_check or update_checked_once or update_checking:
+        return
+    update_origin = "menu"
+    _check_for_updates(false)
+
+func _check_for_updates(manual: bool) -> void:
+    if update_checking:
+        return
+    if manual:
+        if panel != null and panel.visible and panel_mode == "settings":
+            update_origin = "settings"
+        elif flow_state == "menu":
+            update_origin = "menu"
+        else:
+            update_origin = "gameplay"
+    if update_http == null:
+        update_http = HTTPRequest.new()
+        update_http.timeout = 10.0
+        update_http.request_completed.connect(_on_update_request_completed)
+        add_child(update_http)
+    update_checking = true
+    update_status_state = "checking"
+    if manual:
+        notify(_tr("update_checking_notify"))
+        if panel != null and panel.visible and panel_mode == "settings":
+            refresh_panel()
+    var headers := PackedStringArray(["Accept: application/vnd.github+json", "User-Agent: Frostbound3D-Updater/5.4"])
+    var err := update_http.request(UPDATE_RELEASES_API, headers)
+    if err != OK:
+        _finish_update_failed(manual)
+
+func _on_update_request_completed(result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
+    var manual := update_origin != "menu" or flow_state != "menu"
+    if result != HTTPRequest.RESULT_SUCCESS or response_code != 200:
+        print("UPDATE_CHECK http_error result=", result, " code=", response_code)
+        _finish_update_failed(manual)
+        return
+    var parsed = JSON.parse_string(body.get_string_from_utf8())
+    if not (parsed is Dictionary):
+        _finish_update_failed(manual)
+        return
+    var data: Dictionary = parsed
+    var tag := str(data.get("tag_name", ""))
+    var latest_parts := _version_parts_from_tag(tag)
+    var current_parts := _version_parts_from_tag(_current_version_name())
+    update_checking = false
+    update_checked_once = true
+    if latest_parts.is_empty() or not _is_newer_version(latest_parts, current_parts):
+        update_available = false
+        update_download_url = ""
+        if not latest_parts.is_empty():
+            update_latest_version = _version_parts_string(latest_parts)
+        update_status_state = "up_to_date"
+        print("UPDATE_CHECK up_to_date latest=", tag)
+        if manual:
+            notify(_tr("update_up_to_date_notify") % _current_version_name())
+        if panel != null and panel.visible and panel_mode == "settings":
+            refresh_panel()
+        return
+    update_available = true
+    update_status_state = "available"
+    update_latest_tag = tag
+    update_latest_version = _version_parts_string(latest_parts)
+    update_release_name = str(data.get("name", tag))
+    update_release_notes = str(data.get("body", "")).strip_edges().left(1200)
+    var assets_v = data.get("assets", [])
+    update_download_url = _pick_update_asset_url(assets_v) if assets_v is Array else ""
+    print("UPDATE_CHECK available latest=", tag, " url=", update_download_url)
+    if manual or flow_state == "menu":
+        _show_update_panel()
+    else:
+        notify(_tr("update_available_notify") % update_latest_version)
+
 func _toggle_setting(key: String) -> void:
     match key:
         "haptics":
             set_haptics = not set_haptics
         "auto_perf":
             set_auto_perf = not set_auto_perf
+        "auto_update":
+            set_auto_update_check = not set_auto_update_check
         "invert_y":
             set_invert_y = not set_invert_y
         "high_contrast":
@@ -4733,6 +4931,7 @@ func _save_settings() -> void:
     cfg.set_value("settings", "invert_y", set_invert_y)
     cfg.set_value("settings", "haptics", set_haptics)
     cfg.set_value("settings", "auto_perf", set_auto_perf)
+    cfg.set_value("settings", "auto_update_check", set_auto_update_check)
     cfg.set_value("settings", "high_contrast", set_high_contrast)
     cfg.set_value("settings", "big_touch", set_big_touch)
     cfg.set_value("settings", "reduce_flashing", set_reduce_flashing)
@@ -4759,6 +4958,7 @@ func _load_settings() -> void:
     set_invert_y = bool(cfg.get_value("settings", "invert_y", false))
     set_haptics = bool(cfg.get_value("settings", "haptics", true))
     set_auto_perf = bool(cfg.get_value("settings", "auto_perf", true))
+    set_auto_update_check = bool(cfg.get_value("settings", "auto_update_check", true))
     set_high_contrast = bool(cfg.get_value("settings", "high_contrast", false))
     set_big_touch = bool(cfg.get_value("settings", "big_touch", false))
     set_reduce_flashing = bool(cfg.get_value("settings", "reduce_flashing", false))
@@ -8063,6 +8263,23 @@ const TRANSLATIONS := {
     "char_change_tint": {"id": "Ganti Warna: %s", "en": "Change Tint: %s"},
     "skills_header": {"id": "Poin skill: %d\nBertahan Hidup %d | Pelacak %d | Pembangun %d | Penembak %d", "en": "Skill points: %d\nSurvival %d | Tracker %d | Builder %d | Marksman %d"},
     "set_autoperf": {"id": "Performa Otomatis: ", "en": "Auto Performance: "},
+    "title_update": {"id": "Pembaruan Tersedia", "en": "Update Available"},
+    "btn_update_now": {"id": "Unduh Pembaruan", "en": "Download Update"},
+    "btn_update_later": {"id": "Nanti Saja", "en": "Later"},
+    "btn_check_update": {"id": "Periksa Pembaruan", "en": "Check for Updates"},
+    "set_auto_update": {"id": "Periksa Pembaruan Otomatis: ", "en": "Auto-check for Updates: "},
+    "update_status_line": {"id": "Pembaruan: %s", "en": "Update: %s"},
+    "update_status_not_checked": {"id": "belum diperiksa", "en": "not checked yet"},
+    "update_status_checking": {"id": "sedang memeriksa…", "en": "checking…"},
+    "update_status_up_to_date": {"id": "sudah terbaru (v%s)", "en": "up to date (v%s)"},
+    "update_status_available": {"id": "update v%s tersedia", "en": "update v%s available"},
+    "update_status_failed": {"id": "gagal memeriksa (offline?)", "en": "check failed (offline?)"},
+    "update_available_body": {"id": "Versi baru v%s tersedia. Versi yang berjalan: v%s.", "en": "A new version v%s is available. Running version: v%s."},
+    "update_available_notify": {"id": "Update v%s tersedia — buka Pengaturan untuk mengunduh.", "en": "Update v%s available — open Settings to download it."},
+    "update_checking_notify": {"id": "Memeriksa pembaruan…", "en": "Checking for updates…"},
+    "update_up_to_date_notify": {"id": "Sudah versi terbaru (v%s).", "en": "You are on the latest version (v%s)."},
+    "update_failed_notify": {"id": "Tidak dapat memeriksa pembaruan. Periksa koneksi internet.", "en": "Could not check for updates. Check your internet connection."},
+    "update_opening_browser": {"id": "Membuka halaman unduhan di browser…", "en": "Opening the download page in your browser…"},
     "set_musicvol": {"id": "Volume Musik: %d dB", "en": "Music Volume: %d dB"},
     "set_sfxvol": {"id": "Volume SFX: %d dB", "en": "SFX Volume: %d dB"},
     "set_dynamic": {"id": "Musik Dinamis: ", "en": "Dynamic Music: "},
@@ -10468,7 +10685,7 @@ func refresh_panel() -> void:
             _add_panel_button(_tr("back"), func() -> void: show_panel("menu"))
         "settings":
             panel_title.text = _tr("settings_title")
-            panel_body.text = inv_text + "\n\n" + _tr("set_quality_line") % quality.to_upper() + "\n" + _tr("set_quality_note")
+            panel_body.text = inv_text + "\n\n" + _tr("set_quality_line") % quality.to_upper() + "\n" + _tr("set_quality_note") + "\n" + _tr("update_status_line") % _update_status_text()
             _add_group_header(_tr("grp_display"))
             _add_panel_button(_tr("lang_name") + ": " + set_language.to_upper(), func() -> void: _cycle_language())
             _add_group_header(_tr("grp_graphics"))
@@ -10502,10 +10719,28 @@ func refresh_panel() -> void:
             _add_group_header(_tr("grp_data"))
             _add_panel_button(_tr("btn_save"), func() -> void: save_game())
             _add_panel_button(_tr("btn_load"), func() -> void: load_game())
+            _add_panel_button(_tr("set_auto_update") + (_tr("set_on") if set_auto_update_check else _tr("set_off")), func() -> void: _toggle_setting("auto_update"))
+            _add_panel_button(_tr("btn_check_update"), func() -> void: _check_for_updates(true), update_checking)
+            if update_available:
+                _add_panel_button(_tr("btn_update_now") + " (v" + update_latest_version + ")", func() -> void: _open_update_url())
             _add_panel_button(_tr("set_apply"), func() -> void: _save_settings(); notify(_tr("set_saved")))
             _add_panel_button(_tr("set_reset_all"), func() -> void: _reset_settings_category("all"))
             _add_panel_button(_tr("btn_pause"), func() -> void: pause_game())
             _add_panel_button(_tr("back"), func() -> void: _settings_back())
+        "update":
+            panel_title.text = _tr("title_update")
+            if update_available:
+                panel_body.text = _tr("update_available_body") % [update_latest_version, _current_version_name()]
+                if update_release_notes.strip_edges() != "":
+                    panel_body.text += "\n\n" + update_release_notes
+            elif update_checking:
+                panel_body.text = _tr("update_status_checking")
+            else:
+                panel_body.text = _update_status_text()
+            if update_available:
+                _add_panel_button(_tr("btn_update_now"), func() -> void: _open_update_url())
+            _add_panel_button(_tr("btn_check_update"), func() -> void: _check_for_updates(true), update_checking)
+            _add_panel_button(_tr("btn_update_later"), func() -> void: _update_back())
         _:
             panel_title.text = _tr("title_menu")
             panel_body.text = inv_text
